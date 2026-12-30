@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { ArrowRight, Check, ClipboardCheck, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, ClipboardCheck, CircleAlert, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
 import { createWorkspace, type Workspace } from '@/lib/brief/workspace';
 import type { AnalysisResult } from '@/lib/schemas/briefSchema';
 import Marked from './Marked';
@@ -70,11 +70,16 @@ export default function BriefReady({ offline = false }: { offline?: boolean }) {
   }
   const open = ws?.items.filter(i => i.status === 'unclear' || i.status === 'missing').length ?? 0;
   const counts = ws ? ['confirmed', 'unclear', 'missing', 'excluded'].map(status => ws.items.filter(i => i.status === status).length) : [];
+  const compass = [
+    { title: 'Review every point', detail: 'Check the labels and evidence before moving on.' },
+    { title: open ? `${open} open ${open === 1 ? 'point' : 'points'} to clarify` : 'No open points left', detail: open ? 'Choose safe answers or prepare questions for the client.' : 'You can still review the questions before building the brief.' },
+    { title: 'Make it shareable', detail: 'Edit the title, deliverables, criteria and notes.' }
+  ][Math.max(0, Math.min(2, step - 1))];
 
   return <div className="app-shell">
     <header className="top">
       <a className="brand" href="#home" onClick={e => { e.preventDefault(); if (ws) setStep(0); }} aria-label="BriefReady home"><span className="brand-mark"><ClipboardCheck size={19}/></span><span>Brief<span className="brand-accent">Ready</span><small>CLIENT BRIEF STUDIO</small></span></a>
-      <nav aria-label="Brief workflow" className="step-nav">{STEPS.map((name, i) => <button key={name} className={`step-link${step === i ? ' active' : ''}${i < step ? ' complete' : ''}`} aria-current={step === i ? 'step' : undefined} disabled={i > 0 && !ws} onClick={() => setStep(i)}><i>{i < step ? <Check size={13}/> : i + 1}</i>{name}</button>)}</nav>
+      <nav aria-label="Brief workflow" className="step-nav">{STEPS.map((name, i) => <button key={name} className={`step-link${step === i ? ' active' : ''}${i < step ? ' complete' : ''}`} aria-current={step === i ? 'step' : undefined} aria-label={`Step ${i + 1}: ${name}${i < step ? ', complete' : i === step ? ', current' : ''}`} disabled={i > 0 && !ws} onClick={() => setStep(i)}><i>{i < step ? <Check size={13}/> : i + 1}</i>{name}</button>)}</nav>
       <div className="header-actions"><span className="save-state"><i className={saved ? 'is-saved' : ''}/>{saved ? 'Saved here' : 'Local only'}</span><button className="btn quiet reset-btn" onClick={reset} disabled={!ws && !request}><RotateCcw size={15}/>Start over</button></div>
     </header>
     {step === 0 || !ws ? <main className="intro"><section className="start">
@@ -82,8 +87,8 @@ export default function BriefReady({ offline = false }: { offline?: boolean }) {
       <h1>Make the fuzzy parts <em>visible.</em></h1>
       <p className="lead">Turn a client message into a clear, evidence-led project brief. See what’s agreed, what needs a conversation, and what’s still missing.</p>
       <div className="start-card"><div className="form-heading"><div><label htmlFor="request">Paste the client’s message</label><p>Use their exact words so every finding has context.</p></div><span className="private-tag"><ShieldCheck size={14}/> Private by default</span></div>
-        <textarea id="request" className="field big" rows={7} maxLength={6000} value={request} onChange={e => setRequest(e.target.value)} onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') void analyze(); }} placeholder="Paste the chat message or email exactly as they wrote it…" />
-        <div className="row wrap between request-meta"><div className="row wrap example-list"><span className="hint">Try an example</span>{EXAMPLES.map(([name, text]) => <button className="chip" key={name} onClick={() => { setRequest(text); setMessage(''); }}>{name}</button>)}</div><span className={`char-count${request.length >= 5700 ? ' near-limit' : ''}`}>{request.length.toLocaleString()} <span>/ 6,000</span></span></div>
+        <textarea id="request" className="field big" rows={7} maxLength={6000} value={request} aria-describedby="request-help" onChange={e => setRequest(e.target.value)} onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') void analyze(); }} placeholder="Paste the chat message or email exactly as they wrote it…" />
+        <div className="row wrap between request-meta"><div className="row wrap example-list"><span className="hint" id="request-help">Try an example · Press Ctrl/⌘ + Enter to analyze</span>{EXAMPLES.map(([name, text]) => <button className="chip" key={name} onClick={() => { setRequest(text); setMessage(''); }}>{name}</button>)}</div><span className={`char-count${request.length >= 5700 ? ' near-limit' : ''}`} aria-live="polite">{request.length.toLocaleString()} <span>/ 6,000</span></span></div>
         <button className="btn primary wide analyze-btn" disabled={loading || request.trim().length < 12 || request.trim().length > 6000} onClick={() => void analyze()}>{loading ? <><span className="spinner"/> Reading the request…</> : <>Analyze request <ArrowRight size={17}/></>}</button>
         {message && <p className="notice" role="alert">{message}</p>}
       </div>
@@ -97,7 +102,7 @@ export default function BriefReady({ offline = false }: { offline?: boolean }) {
         <p className="tally">{open === 0 ? 'No open points left.' : `${open} ${open === 1 ? 'point is' : 'points are'} still open.`}</p>
         <p className="analysis-note">{ws.mode === 'gemini' ? 'AI-assisted analysis. Quotes checked against the request.' : 'Built-in rules analysis. Review each point; unfamiliar wording can be missed.'}</p>
       </aside>
-      <section className="panel"><div className="panel-heading"><div><span className="section-kicker">STEP 0{step}<span> / 04</span></span><h1>{['','What we understood','Close the gaps','Your working brief'][step]}</h1></div><span className="panel-pill">{step===1?'Review every point':step===2?'Nothing is applied automatically':'Editable · saved as you go'}</span></div>
+      <section className="panel"><div className="panel-heading"><div><span className="section-kicker">STEP 0{step}<span> / 04</span></span><h1>{['','What we understood','Close the gaps','Your working brief'][step]}</h1>{compass && <div className="workflow-compass" aria-live="polite"><div className="compass-icon">{open === 0 && step === 2 ? <CheckCircle2 size={17}/> : <CircleAlert size={17}/>}</div><div><strong>{compass.title}</strong><span>{compass.detail}</span></div></div>}</div><div className="panel-heading-side"><span className="panel-pill">{step===1?'Review every point':step===2?'Nothing is applied automatically':'Editable · saved as you go'}</span><div className="progress-track" role="progressbar" aria-label="Brief workflow progress" aria-valuemin={1} aria-valuemax={4} aria-valuenow={step} aria-valuetext={`Step ${step} of 4: ${STEPS[step]}`}><span style={{ width: `${step * 33.333}%` }}/></div></div></div>
         {message && <p className="notice" role="alert">{message}</p>}
         {step===1 && <Review ws={ws} update={setWs} active={active} setActive={setActive}/>}{step===2 && <Clarify ws={ws} update={setWs} copy={copy}/>}{step===3 && <Brief ws={ws} update={setWs} copy={copy}/>}
         {step<3 && <button className="btn primary next" onClick={()=>setStep(step+1)}>{step===1?'Clarify open points':'Build the brief'} <ArrowRight size={17}/></button>}
