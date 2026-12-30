@@ -22,7 +22,7 @@ Needs Node.js 20.9 or later.
 ```bash
 npm install
 npm run dev          # http://localhost:3000
-npm test             # logic tests
+npm test             # logic and /api/analyze contract tests
 npm run evaluate     # scores the built-in rules, writes evaluation/results.json
 npm run standalone   # builds standalone/BriefReady.html (offline, rules only)
 ```
@@ -33,6 +33,7 @@ Push to GitHub, import into Vercel, add `GEMINI_API_KEY` (optional) and `GEMINI_
 
 ## API
 `POST /api/analyze` with `{ "request": "..." }` (12 to 6,000 characters) returns `{ data, mode, notice? }`. `mode` is `gemini` or `fallback`.
+Malformed JSON and invalid request lengths return HTTP 400 with `{ "error": "..." }`. The API contract tests cover malformed payloads, non-string or missing input, both accepted length boundaries, and the fallback response consumed by the browser.
 
 ## Limits
 - The built-in rules match English keywords. They miss unfamiliar phrasing, so review every point.
