@@ -1,8 +1,21 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { ArrowRight, Check, CheckCircle2, ClipboardCheck, CircleAlert, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
+
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  ClipboardCheck,
+  CircleAlert,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
+
+import { submitAnalysis } from '@/lib/api/analyzeClient';
+import { AnalysisRequestGate } from '@/lib/api/analysisRequestGate';
 import { createWorkspace, type Workspace } from '@/lib/brief/workspace';
-import type { AnalysisResult } from '@/lib/schemas/briefSchema';
+
 import Marked from './Marked';
 import Review from './Review';
 import Clarify from './Clarify';
@@ -23,15 +36,20 @@ function isWorkspace(value: unknown): value is Workspace {
 }
 
 export default function BriefReady({ offline = false }: { offline?: boolean }) {
-  const [request, setRequest] = useState('');
+  const [request, setRequestValue] = useState('');
   const [ws, setWs] = useState<Workspace | null>(null);
   const [step, setStep] = useState(0);
+  const requestGate = useRef(new AnalysisRequestGate());
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [toast, setToast] = useState('');
   const [active, setActive] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [saved, setSaved] = useState(false);
+  function setRequest(value: string) {
+    if (requestGate.current.isBusy()) requestGate.current.invalidate();
+    setRequestValue(value);
+  }
 
   useEffect(() => {
     try {
@@ -49,16 +67,21 @@ export default function BriefReady({ offline = false }: { offline?: boolean }) {
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2500); return () => clearTimeout(t); }, [toast]);
 
   async function analyze() {
-    if (request.trim().length < 12 || request.trim().length > 6000) return;
-    if (ws && !window.confirm('Analyzing again replaces the current brief and your edits. Continue?')) return;
+    const gate = requestGate.current;
+    const generation = gate.begin();
+    if (generation === null) return;
+    if (request.trim().length < 12 || request.trim().length > 6000) { gate.finish(generation); return; }
+    if (ws && !window.confirm('Analyzing again replaces the current brief and your edits. Continue?')) { gate.finish(generation); return; }
     setLoading(true); setMessage('');
     try {
-      const res = await fetch('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ request }) });
-      const body = await res.json() as AnalysisResult & { error?: string };
-      if (!res.ok) throw new Error(body.error);
+      const body = await submitAnalysis(request);
+      if (!gate.isCurrent(generation)) return;
       setWs(createWorkspace(body.data, body.mode)); setStep(1); setMessage(body.notice || '');
-    } catch (e) { setMessage(e instanceof Error && e.message ? e.message : 'Could not reach the server. Your text is still here, so try again.'); }
-    finally { setLoading(false); }
+    } catch (e) {
+      if (gate.isCurrent(generation)) setMessage(e instanceof Error && e.message ? e.message : 'Could not reach the server. Your text is still here, so try again.');
+    } finally {
+      if (gate.finish(generation)) setLoading(false);
+    }
   }
   async function copy(text: string, done: string) {
     try { await navigator.clipboard.writeText(text); setToast(done); }
@@ -66,6 +89,8 @@ export default function BriefReady({ offline = false }: { offline?: boolean }) {
   }
   function reset() {
     if (ws && !window.confirm('Start over? This removes the saved brief from this browser.')) return;
+    requestGate.current.cancel();
+    setLoading(false);
     setWs(null); setRequest(''); setStep(0); setMessage('');
   }
   const open = ws?.items.filter(i => i.status === 'unclear' || i.status === 'missing').length ?? 0;
