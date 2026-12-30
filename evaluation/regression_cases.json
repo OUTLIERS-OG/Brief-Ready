@@ -1,0 +1,23 @@
+[
+  {
+    "id": "hedged-exact-date",
+    "input": "Maybe by 20 January. Need a website.",
+    "expect": {
+      "confirmed": ["website"],
+      "unclear": ["deadline"],
+      "notConfirmed": ["deadline"]
+    },
+    "rationale": "A hedge attached to an exact date must keep the deadline out of Confirmed without demoting the explicit website request."
+  },
+  {
+    "id": "comparison-does-not-downgrade-explicit-request",
+    "input": "Need a website. Something like Shopify.",
+    "expect": {
+      "confirmed": ["website"],
+      "unclear": ["reference"],
+      "notConfirmed": ["website"],
+      "notUnclear": ["website"]
+    },
+    "rationale": "A product reference can leave its implied features open, but must not demote the explicitly requested website."
+  }
+]
