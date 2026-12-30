@@ -13,6 +13,20 @@ test('fallback analysis keeps clarification questions to five', () => {
   assert.ok(result.questions.length <= 5);
 });
 
+test('tentative exact dates stay unclear while firm exact dates are confirmed', () => {
+  const tentative = fallbackAnalysis('Maybe by 20 January.');
+  const firm = fallbackAnalysis('The deadline is 20 January.');
+  assert.ok(tentative.unclear.some(item => item.slot === 'deadline' && /20 January/i.test(item.requirement)));
+  assert.ok(!tentative.confirmed.some(item => item.slot === 'deadline'));
+  assert.ok(firm.confirmed.some(item => item.slot === 'deadline' && /20 January/i.test(item.requirement)));
+});
+
+test('a product reference does not demote unrelated explicit requirements', () => {
+  const result = fallbackAnalysis('Build a website with an admin panel, something like Shopify as inspiration.');
+  assert.ok(result.confirmed.some(item => item.slot === 'website'));
+  assert.ok(result.confirmed.some(item => item.slot === 'dashboard'));
+});
+
 test('no reading is preselected; choosing swaps checklist items', () => {
   const a = ws();
   assert.equal(a.reading, null);
@@ -39,6 +53,33 @@ test('a tentative reply is never confirmed', () => {
   const a = ws();
   const { matches } = matchReply('Maybe by 20 January.', a.items);
   assert.equal(bySlot(applyMatches(a, 'x', matches), 'deadline').status, 'unclear');
+});
+
+test('negative replies leave unresolved deadline, budget, content, and audience unclear', () => {
+  const a = createWorkspace(fallbackAnalysis('Build a website.'), 'fallback');
+  const replies: [string, string][] = [
+    ['deadline', 'No deadline yet.'],
+    ['budget', "We don't have a budget yet."],
+    ['content', 'No content yet.'],
+    ['audience', "We don't know the audience yet."]
+  ];
+  for (const [slot, reply] of replies) {
+    const { matches } = matchReply(reply, a.items);
+    const item = applyMatches(a, reply, matches).items.find(candidate => candidate.slot === slot)!;
+    assert.equal(item.status, 'unclear', `${slot} should remain unresolved`);
+    assert.notEqual(item.status, 'confirmed');
+    assert.notEqual(item.status, 'excluded');
+  }
+
+  const concreteReplies: [string, string][] = [
+    ['deadline', 'No, the deadline is 20 January.'],
+    ['budget', 'No, the budget is ₹5,000.']
+  ];
+  for (const [slot, reply] of concreteReplies) {
+    const { matches } = matchReply(reply, a.items);
+    const item = applyMatches(a, reply, matches).items.find(candidate => candidate.slot === slot)!;
+    assert.equal(item.status, 'confirmed', `${slot} has a concrete answer despite the leading 'No,'`);
+  }
 });
 
 test('a reply that contradicts a confirmed item is flagged as a clash', () => {

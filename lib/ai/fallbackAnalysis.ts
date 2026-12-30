@@ -36,7 +36,10 @@ export function fallbackAnalysis(request: string): BriefResponse {
   const has = (slot: string) => [...confirmed, ...unclear, ...exclusions].some(x => x.slot === slot);
   const add = (list: Requirement[], slot: string, requirement: string, evidence: string | null, rationale = '') => list.push({ slot, requirement, evidence, rationale });
   const wanted = new Map<string, string>(), refused = new Map<string, string>();
-  const reference = /\bsomething like\b/i.test(text);
+  const isTentative = (clause: string, index: number) => {
+    const trailing = clauses[index + 1];
+    return HEDGE.test(clause) || (!!trailing && HEDGE.test(trailing) && !FEATURES.some(f => f.test.test(trailing)));
+  };
 
   clauses.forEach((clause, i) => {
     // A short hedge such as "Maybe after launch." qualifies the sentence before or after it.
@@ -45,11 +48,13 @@ export function fallbackAnalysis(request: string): BriefResponse {
     const hedged = HEDGE.test(clause) || trailingHedge;
     for (const f of FEATURES) {
       if (!f.test.test(clause)) continue;
+      const referenceIndex = clause.search(/\bsomething like\b/i);
+      const featureIndex = f.test.exec(clause)!.index;
       if (f.slot === 'ios' && !/\bandroid\b/i.test(text)) continue;
       if (f.slot === 'mobile_app' && /\bios\b/i.test(clause) && !/\b(android|mobile app)\b/i.test(clause)) continue;
       if (f.slot === 'payment' && /refund/i.test(clause)) continue;
       if (isNegated(clause, f.test)) { refused.set(f.slot, clause); if (!has(f.slot)) add(exclusions, f.slot, f.label, clause, 'The client said this is not wanted.'); continue; }
-      if (hedged) { if (!has(f.slot)) add(unclear, f.slot, f.label, clause, 'Tentative wording. Confirm before adding it to scope.'); continue; }
+      if (hedged || (referenceIndex >= 0 && featureIndex >= referenceIndex)) { if (!has(f.slot)) add(unclear, f.slot, f.label, clause, 'Tentative wording. Confirm before adding it to scope.'); continue; }
       wanted.set(f.slot, clause);
       if (!has(f.slot)) add(confirmed, f.slot, f.label, clause);
     }
@@ -59,9 +64,13 @@ export function fallbackAnalysis(request: string): BriefResponse {
     const quote = clauses.find(c => v.test.test(c));
     if (quote && !has(v.slot)) add(unclear, v.slot, v.label, quote, 'Needs a concrete, checkable definition.');
   }
-  const exact = clauses.find(c => EXACT_DATE.test(c));
+  const exactIndex = clauses.findIndex(c => EXACT_DATE.test(c));
+  const exact = exactIndex < 0 ? undefined : clauses[exactIndex];
   const vague = clauses.find(c => VAGUE_DATE.test(c));
-  if (exact) add(confirmed, 'deadline', `Deadline: ${EXACT_DATE.exec(exact)![0]}`, exact);
+  if (exact) {
+    const tentative = isTentative(exact, exactIndex);
+    add(tentative ? unclear : confirmed, 'deadline', `Deadline: ${EXACT_DATE.exec(exact)![0]}`, exact, tentative ? 'Tentative date. Confirm before treating it as a deadline.' : '');
+  }
   else if (vague) add(unclear, 'deadline', 'Deadline', vague, 'No date was given.');
   const money = clauses.find(c => MONEY.test(c));
   if (money) add(HEDGE.test(money) ? unclear : confirmed, 'budget', `Budget: ${MONEY.exec(money)![0]}`, money);
@@ -90,9 +99,6 @@ export function fallbackAnalysis(request: string): BriefResponse {
   pair('The request asks to match an existing look and also to use a different one.', /\blike our existing\b/i, /\b(completely )?different\b/i);
   pair('No login is wanted, yet something depends on user accounts.', /\b(no|without) (log ?in|sign ?in|registration)\b/i, /\b(own account|account history|their account)\b/i);
   for (const [slot, clause] of refused) if (wanted.has(slot)) conflicts.push({ issue: `${FEATURES.find(f => f.slot === slot)!.label} is both requested and ruled out.`, evidence: [wanted.get(slot)!, clause] });
-
-  // Comparing to another product is not a request for its features.
-  if (reference) for (let i = confirmed.length - 1; i >= 0; i--) unclear.push(...confirmed.splice(i, 1));
 
   const open = [...unclear, ...missing].map(x => x.slot);
   const questions = Object.keys(QUESTIONS).filter(slot => open.includes(slot)).map(slot => {
