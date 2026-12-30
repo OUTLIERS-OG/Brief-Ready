@@ -1,0 +1,30 @@
+[
+  {
+    "id": "negative-deadline-reply",
+    "request": "Need a website for our shop.",
+    "reply": "No deadline yet.",
+    "notStatus": {"deadline": ["confirmed", "excluded"]},
+    "rationale": "A missing deadline has not been agreed just because the client says no date is set yet."
+  },
+  {
+    "id": "negative-budget-reply",
+    "request": "Need a website for our shop.",
+    "reply": "No budget set yet.",
+    "notStatus": {"budget": ["confirmed", "excluded"]},
+    "rationale": "An undecided budget must not be recorded as a confirmed budget."
+  },
+  {
+    "id": "negative-content-reply",
+    "request": "Need a website for our shop.",
+    "reply": "No content available yet.",
+    "notStatus": {"content": ["confirmed", "excluded"]},
+    "rationale": "Unavailable content is unresolved, not a confirmed content decision."
+  },
+  {
+    "id": "negative-audience-reply",
+    "request": "Need a website for our shop.",
+    "reply": "No target audience decided yet.",
+    "notStatus": {"audience": ["confirmed", "excluded"]},
+    "rationale": "An undecided audience must not be recorded as confirmed."
+  }
+]

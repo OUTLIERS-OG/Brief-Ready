@@ -1,36 +1,98 @@
-// Run with: npm run evaluate   (scores the built-in rules; it does not call Gemini)
+// Run with: npm run evaluate. This scores the built-in rules and workspace reply heuristics, not Gemini.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fallbackAnalysis } from '../lib/ai/fallbackAnalysis';
+import { applyMatches, createWorkspace, matchReply, type Status } from '../lib/brief/workspace';
 
-type Expect = { confirmed?: string[]; unclear?: string[]; excluded?: string[]; notConfirmed?: string[]; conflict?: boolean };
-const read = (f: string) => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'));
+type Expect = {
+  confirmed?: string[];
+  unclear?: string[];
+  excluded?: string[];
+  notConfirmed?: string[];
+  notUnclear?: string[];
+  conflict?: boolean;
+};
+const read = <T>(f: string): T => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8')) as T;
 const expected: Record<string, Expect> = read('./expected.json');
+type ClassificationCase = { id: string | number; input: string; expect?: Expect; rationale?: string };
+type ReplyCase = { id: string; request: string; reply: string; expectStatus?: Record<string, Status>; notStatus?: Record<string, Status[]>; rationale: string };
 
-function score(cases: { id: number; input: string; expect?: Expect }[]) {
-  const rows = cases.map(c => {
-    const e = c.expect ?? expected[c.id];
+type Row = { id: string | number; input: string; passed: boolean; problems: string[]; got: { confirmed: string[]; unclear: string[]; excluded: string[] } };
+function scoreClassification(cases: ClassificationCase[]) {
+  const seen = new Set<string>();
+  const rows: Row[] = cases.map(c => {
+    const key = String(c.id);
+    if (seen.has(key)) throw new Error(`Duplicate classification case id: ${key}`);
+    seen.add(key);
+    const e = c.expect ?? expected[key];
+    if (!e) throw new Error(`No expected labels for classification case ${key}`);
     const out = fallbackAnalysis(c.input);
-    const slots = (l: { slot: string }[]) => l.map(x => x.slot);
+    const slots = (items: { slot: string }[]) => items.map(x => x.slot);
     const got = { confirmed: slots(out.confirmed), unclear: slots(out.unclear), excluded: slots(out.exclusions) };
     const problems: string[] = [];
-    for (const k of ['confirmed', 'unclear', 'excluded'] as const) for (const s of e[k] ?? []) if (!got[k].includes(s)) problems.push(`expected ${s} in ${k}`);
-    for (const s of e.notConfirmed ?? []) if (got.confirmed.includes(s)) problems.push(`wrongly confirmed ${s}`);
+    for (const k of ['confirmed', 'unclear', 'excluded'] as const) {
+      for (const slot of e[k] ?? []) if (!got[k].includes(slot)) problems.push(`expected ${slot} in ${k}`);
+    }
+    for (const slot of e.notConfirmed ?? []) if (got.confirmed.includes(slot)) problems.push(`wrongly confirmed ${slot}`);
+    for (const slot of e.notUnclear ?? []) if (got.unclear.includes(slot)) problems.push(`wrongly unclear ${slot}`);
     if (e.conflict && !out.conflicts.length) problems.push('expected a conflict');
     const badQuote = [...out.confirmed, ...out.unclear, ...out.exclusions].some(x => !x.evidence || !c.input.includes(x.evidence));
     if (badQuote) problems.push('quote is not exact');
     return { id: c.id, input: c.input, passed: !problems.length, problems, got };
   });
-  return { passed: rows.filter(r => r.passed).length, total: rows.length, wronglyConfirmed: rows.flatMap(r => r.problems).filter(p => p.startsWith('wrongly')).length, rows };
+  const wronglyConfirmed = rows.flatMap(r => r.problems).filter(p => p.startsWith('wrongly confirmed')).length;
+  return { passed: rows.filter(r => r.passed).length, total: rows.length, wronglyConfirmed, rows };
+}
+
+function scoreReplies(cases: ReplyCase[]) {
+  const seen = new Set<string>();
+  const rows = cases.map(c => {
+    if (seen.has(c.id)) throw new Error(`Duplicate reply case id: ${c.id}`);
+    seen.add(c.id);
+    const base = createWorkspace(fallbackAnalysis(c.request), 'fallback');
+    const { matches } = matchReply(c.reply, base.items);
+    const next = applyMatches(base, c.reply, matches);
+    const got: Record<string, Status | 'unmatched'> = {};
+    const problems: string[] = [];
+    const checks = new Set([...Object.keys(c.expectStatus ?? {}), ...Object.keys(c.notStatus ?? {})]);
+    if (!checks.size) problems.push('reply case has no expected status checks');
+    for (const slot of checks) {
+      const item = next.items.find(x => x.slot === slot);
+      if (!item) {
+        got[slot] = 'unmatched';
+        problems.push(`reply did not match ${slot}`);
+      } else {
+        got[slot] = item.status;
+        const expectedStatus = c.expectStatus?.[slot];
+        if (expectedStatus && item.status !== expectedStatus) problems.push(`expected ${slot} to be ${expectedStatus}, got ${item.status}`);
+        const forbidden = c.notStatus?.[slot] ?? [];
+        if (forbidden.includes(item.status)) problems.push(`expected ${slot} not to be ${item.status}`);
+      }
+    }
+    return { id: c.id, request: c.request, reply: c.reply, rationale: c.rationale, passed: !problems.length, problems, got };
+  });
+  return { passed: rows.filter(r => r.passed).length, total: rows.length, rows };
 }
 
 const results = {
-  engine: 'built-in rules',
-  note: 'The 20 development cases were used while writing the rules, so their score does not measure accuracy on new requests. The held-out cases were written before the rules and not tuned against, but by the same author, so they are not an independent test.',
-  development: score(read('./test_cases.json')),
-  heldOut: score(read('./held_out.json'))
+  engine: 'built-in rules and workspace reply heuristics',
+  note: 'Development cases were used while writing the rules. Held-out cases were written by the same author and are not independent. Regression cases reproduce known defects and are not an independent accuracy sample. Gemini has not been evaluated.',
+  development: scoreClassification(read<ClassificationCase[]>('./test_cases.json')),
+  heldOut: scoreClassification(read<ClassificationCase[]>('./held_out.json')),
+  classificationRegressions: scoreClassification(read<ClassificationCase[]>('./regression_cases.json')),
+  replyRegressions: scoreReplies(read<ReplyCase[]>('./reply_cases.json'))
 };
 writeFileSync(new URL('./results.json', import.meta.url), JSON.stringify(results, null, 2) + '\n');
-for (const [name, r] of Object.entries({ development: results.development, heldOut: results.heldOut })) {
-  console.log(`${name}: ${r.passed}/${r.total} passed, ${r.wronglyConfirmed} wrongly confirmed (from listed checks)`);
-  r.rows.filter(x => !x.passed).forEach(x => console.log(`  #${x.id} ${x.problems.join('; ')}`));
+let failed = false;
+for (const [name, result] of Object.entries({
+  development: results.development,
+  heldOut: results.heldOut,
+  classificationRegressions: results.classificationRegressions,
+  replyRegressions: results.replyRegressions
+})) {
+  console.log(`${name}: ${result.passed}/${result.total} passed`);
+  result.rows.filter(row => !row.passed).forEach(row => {
+    failed = true;
+    console.log(`  #${row.id} ${row.problems.join('; ')}`);
+  });
 }
+if (failed) process.exitCode = 1;
