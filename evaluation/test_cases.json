@@ -1,0 +1,22 @@
+[
+ {"id":1,"input":"Need a modern website for my bakery quickly. People should be able to order.","expected":"Website and ordering are explicit; design, deadline and ordering method need clarification."},
+ {"id":2,"input":"No online payments required. Customers should send an enquiry on WhatsApp.","expected":"Online payment is an explicit exclusion; WhatsApp enquiry is confirmed."},
+ {"id":3,"input":"Maybe add a blog later if we have time.","expected":"Blog is tentative and must not be confirmed."},
+ {"id":4,"input":"I need a mobile app and a website for the same service.","expected":"Two distinct deliverables are explicitly requested."},
+ {"id":5,"input":"Make it affordable but include premium enterprise features.","expected":"Potential cost/scope tension is flagged for human review."},
+ {"id":6,"input":"Build a booking website for a small clinic. Patients should request appointments.","expected":"Website and appointment request capability are explicit; booking workflow details remain open."},
+ {"id":7,"input":"We might need an admin dashboard in phase two.","expected":"Dashboard is tentative and not confirmed for current scope."},
+ {"id":8,"input":"Create a portfolio website with a contact form. I will provide the text and photos.","expected":"Portfolio website, contact form and client-provided content are explicit."},
+ {"id":9,"input":"Make the website fast.","expected":"Performance target is unclear; no numeric speed requirement is invented."},
+ {"id":10,"input":"We need a website by 15 March with Hindi and English content.","expected":"Website, deadline and bilingual content are explicit."},
+ {"id":11,"input":"Do not include user registration or payment features.","expected":"Registration and payment are recorded as exclusions."},
+ {"id":12,"input":"A simple website for our coaching classes with student enquiry form.","expected":"Website and enquiry form are explicit; simple needs clarification."},
+ {"id":13,"input":"Could you add live chat? Maybe after launch.","expected":"Live chat is tentative, not confirmed."},
+ {"id":14,"input":"We want a product catalogue, but customers should not buy online.","expected":"Catalogue is explicit; online purchasing is explicitly excluded."},
+ {"id":15,"input":"Create a dashboard for sales managers to view monthly revenue reports.","expected":"Dashboard and monthly revenue reporting are explicit; data source/access details are missing."},
+ {"id":16,"input":"Need a secure portal for employees. It should support login and leave requests.","expected":"Portal, employee audience, login and leave requests are explicit; security specifics need clarification."},
+ {"id":17,"input":"Launch as soon as possible, ideally before the festival.","expected":"Deadline is vague; festival/date should be clarified."},
+ {"id":18,"input":"We need a landing page with a newsletter signup. No blog.","expected":"Landing page and signup are confirmed; blog is explicitly excluded."},
+ {"id":19,"input":"Make it look like our existing website, but use a completely different visual style.","expected":"Potential design conflict is flagged rather than resolved."},
+ {"id":20,"input":"Build an Android app for delivery tracking. iOS may come later.","expected":"Android app and delivery tracking are confirmed; iOS is tentative."}
+]

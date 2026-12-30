@@ -1,0 +1,441 @@
+{
+  "engine": "built-in rules",
+  "note": "The 20 development cases were used while writing the rules, so their score does not measure accuracy on new requests. The held-out cases were written before the rules and not tuned against, but by the same author, so they are not an independent test.",
+  "development": {
+    "passed": 20,
+    "total": 20,
+    "wronglyConfirmed": 0,
+    "rows": [
+      {
+        "id": 1,
+        "input": "Need a modern website for my bakery quickly. People should be able to order.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website",
+            "ordering"
+          ],
+          "unclear": [
+            "design",
+            "deadline",
+            "ordering_method"
+          ],
+          "excluded": []
+        }
+      },
+      {
+        "id": 2,
+        "input": "No online payments required. Customers should send an enquiry on WhatsApp.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "contact",
+            "whatsapp",
+            "audience"
+          ],
+          "unclear": [],
+          "excluded": [
+            "payment"
+          ]
+        }
+      },
+      {
+        "id": 3,
+        "input": "Maybe add a blog later if we have time.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [],
+          "unclear": [
+            "blog"
+          ],
+          "excluded": []
+        }
+      },
+      {
+        "id": 4,
+        "input": "I need a mobile app and a website for the same service.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website",
+            "mobile_app"
+          ],
+          "unclear": [],
+          "excluded": []
+        }
+      },
+      {
+        "id": 5,
+        "input": "Make it affordable but include premium enterprise features.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [],
+          "unclear": [
+            "features",
+            "budget"
+          ],
+          "excluded": []
+        }
+      },
+      {
+        "id": 6,
+        "input": "Build a booking website for a small clinic. Patients should request appointments.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website",
+            "booking",
+            "audience"
+          ],
+          "unclear": [],
+          "excluded": []
+        }
+      },
+      {
+        "id": 7,
+        "input": "We might need an admin dashboard in phase two.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [],
+          "unclear": [
+            "dashboard"
+          ],
+          "excluded": []
+        }
+      },
+      {
+        "id": 8,
+        "input": "Create a portfolio website with a contact form. I will provide the text and photos.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website",
+            "contact",
+            "content"
+          ],
+          "unclear": [],
+          "excluded": []
+        }
+      },
+      {
+        "id": 9,
+        "input": "Make the website fast.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website"
+          ],
+          "unclear": [
+            "performance"
+          ],
+          "excluded": []
+        }
+      },
+      {
+        "id": 10,
+        "input": "We need a website by 15 March with Hindi and English content.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website",
+            "languages",
+            "deadline"
+          ],
+          "unclear": [],
+          "excluded": []
+        }
+      },
+      {
+        "id": 11,
+        "input": "Do not include user registration or payment features.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [],
+          "unclear": [],
+          "excluded": [
+            "payment",
+            "login"
+          ]
+        }
+      },
+      {
+        "id": 12,
+        "input": "A simple website for our coaching classes with student enquiry form.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website",
+            "contact"
+          ],
+          "unclear": [
+            "design"
+          ],
+          "excluded": []
+        }
+      },
+      {
+        "id": 13,
+        "input": "Could you add live chat? Maybe after launch.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [],
+          "unclear": [
+            "chat"
+          ],
+          "excluded": []
+        }
+      },
+      {
+        "id": 14,
+        "input": "We want a product catalogue, but customers should not buy online.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "catalogue",
+            "audience"
+          ],
+          "unclear": [],
+          "excluded": [
+            "ordering"
+          ]
+        }
+      },
+      {
+        "id": 15,
+        "input": "Create a dashboard for sales managers to view monthly revenue reports.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "dashboard",
+            "reports",
+            "audience"
+          ],
+          "unclear": [],
+          "excluded": []
+        }
+      },
+      {
+        "id": 16,
+        "input": "Need a secure portal for employees. It should support login and leave requests.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "portal",
+            "login",
+            "leave",
+            "audience"
+          ],
+          "unclear": [
+            "security"
+          ],
+          "excluded": []
+        }
+      },
+      {
+        "id": 17,
+        "input": "Launch as soon as possible, ideally before the festival.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [],
+          "unclear": [
+            "deadline"
+          ],
+          "excluded": []
+        }
+      },
+      {
+        "id": 18,
+        "input": "We need a landing page with a newsletter signup. No blog.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website",
+            "newsletter"
+          ],
+          "unclear": [],
+          "excluded": [
+            "blog"
+          ]
+        }
+      },
+      {
+        "id": 19,
+        "input": "Make it look like our existing website, but use a completely different visual style.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website"
+          ],
+          "unclear": [
+            "reference"
+          ],
+          "excluded": []
+        }
+      },
+      {
+        "id": 20,
+        "input": "Build an Android app for delivery tracking. iOS may come later.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "mobile_app",
+            "tracking"
+          ],
+          "unclear": [
+            "ios"
+          ],
+          "excluded": []
+        }
+      }
+    ]
+  },
+  "heldOut": {
+    "passed": 8,
+    "total": 8,
+    "wronglyConfirmed": 0,
+    "rows": [
+      {
+        "id": 101,
+        "input": "We run a yoga studio and want a site where members can book classes. No mobile app for now.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website",
+            "booking",
+            "audience"
+          ],
+          "unclear": [],
+          "excluded": [
+            "mobile_app"
+          ]
+        }
+      },
+      {
+        "id": 102,
+        "input": "Please design a logo and a one page website for our NGO before 5 June.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website",
+            "logo",
+            "deadline"
+          ],
+          "unclear": [],
+          "excluded": []
+        }
+      },
+      {
+        "id": 103,
+        "input": "Perhaps a chatbot someday. Right now we just need an online store for handmade candles.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "ordering"
+          ],
+          "unclear": [
+            "chat",
+            "ordering_method"
+          ],
+          "excluded": []
+        }
+      },
+      {
+        "id": 104,
+        "input": "Our budget is Rs 40,000. We need a school website with a photo gallery.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website",
+            "gallery",
+            "budget"
+          ],
+          "unclear": [],
+          "excluded": []
+        }
+      },
+      {
+        "id": 105,
+        "input": "The app should work without login, but each user must have their own account history.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [],
+          "unclear": [],
+          "excluded": [
+            "login"
+          ]
+        }
+      },
+      {
+        "id": 106,
+        "input": "I don't need SEO. Just a simple landing page for my new cafe.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website"
+          ],
+          "unclear": [
+            "design"
+          ],
+          "excluded": [
+            "seo"
+          ]
+        }
+      },
+      {
+        "id": 107,
+        "input": "Can you make us something like Swiggy but cheaper?",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [],
+          "unclear": [
+            "budget",
+            "reference"
+          ],
+          "excluded": []
+        }
+      },
+      {
+        "id": 108,
+        "input": "Website chahiye for my shop, customers WhatsApp pe order karenge.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website",
+            "ordering",
+            "whatsapp"
+          ],
+          "unclear": [],
+          "excluded": []
+        }
+      }
+    ]
+  }
+}
