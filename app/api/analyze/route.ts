@@ -1,7 +1,7 @@
 import { createAnalyzePostHandler } from '@/lib/api/analyzeHandler';
 
 export const runtime = 'nodejs';
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 const handleAnalyzePost = createAnalyzePostHandler();
 

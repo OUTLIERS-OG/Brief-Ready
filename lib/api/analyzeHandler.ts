@@ -153,8 +153,8 @@ export function createAnalyzePostHandler(
 
     try {
       return NextResponse.json(await analyzer(request));
-    } catch (error) {
-      console.error(error);
+    } catch {
+      console.error('Analyze request failed', { event: 'analyze_request_failed' });
       return fail('The analysis failed. Your text is still here, so try again.', 500);
     }
   };
