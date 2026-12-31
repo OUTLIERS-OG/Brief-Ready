@@ -1,5 +1,5 @@
 import type { BriefResponse, Requirement } from '@/lib/schemas/briefSchema';
-import { AUDIENCE, CONTENT_OWNER, EXACT_DATE, FEATURES, HEDGE, isHedgedMention, MONEY, VAGUE, VAGUE_DATE } from './lexicon';
+import { AUDIENCE, BOOKING_METHOD, CONTENT_OWNER, EXACT_DATE, FEATURES, HEDGE, isHedgedMention, MONEY, VAGUE, VAGUE_DATE } from './lexicon';
 
 /** Sentences, further split at "but" and ";" so one negation or hedge does not leak across. Every piece is an exact substring. */
 export function splitClauses(text: string): string[] {
@@ -19,6 +19,7 @@ export function isNegated(clause: string, test: RegExp): boolean {
 
 const QUESTIONS: Record<string, [string, string, string[]]> = {
   ordering_method: ['How should customers place an order?', 'It changes the workflow and integrations.', ['WhatsApp or enquiry button', 'Cart with online payment', 'Something else', 'Not sure yet']],
+  booking_method: ['How should clients book an appointment?', 'The booking flow depends on whether clients self-schedule or request an appointment.', ['Choose an available time online', 'Request a time by phone or enquiry', 'Not sure yet']],
   reference: ['Which parts of that reference should this project take inspiration from?', 'A product name does not identify which workflows or features are in scope.', ['Visual style', 'Product catalogue', 'Ordering flow', 'Something else', 'Not sure yet']],
   deadline: ['What date does this need to be ready by?', 'The timeline limits what fits in scope.', ['Flexible, to be agreed', 'Not sure yet']],
   budget: ['What budget range should the work fit?', 'It decides what is realistic.', ['Need guidance', 'Not sure yet']],
@@ -28,7 +29,18 @@ const QUESTIONS: Record<string, [string, string, string[]]> = {
   performance: ['Does “fast” mean page loading or delivery time?', 'These are very different pieces of work.', ['Pages load quickly', 'Delivered quickly', 'Both', 'Not sure yet']],
   completion: ['How will we both know the work is finished?', 'An agreed definition of done avoids disputes.', ['Agreed pages and features work on the live site', 'Client signs off a review', 'Not sure yet']]
 };
-const QUESTION_PRIORITY = ['deadline', 'budget', 'ordering_method', 'reference', 'audience', 'content', 'payment', 'booking', 'login', 'design', 'security', 'performance', 'completion'];
+const QUESTION_PRIORITY = ['deadline', 'budget', 'ordering_method', 'booking_method', 'reference', 'audience', 'content', 'payment', 'booking', 'login', 'design', 'security', 'performance', 'completion'];
+
+function collectMatches(pattern: RegExp, clauses: string[]) {
+  const global = new RegExp(pattern.source, `${pattern.flags.replace(/[gy]/g, '')}g`);
+  return clauses.flatMap((clause, clauseIndex) => [...clause.matchAll(global)].map(match => ({
+    clause, clauseIndex, index: match.index ?? 0, value: match[0]
+  })));
+}
+
+function uniqueByValue<T extends { value: string }>(values: T[]): T[] {
+  return [...new Map(values.map(value => [value.value.toLowerCase(), value])).values()];
+}
 
 export function fallbackAnalysis(request: string): BriefResponse {
   const text = request.trim();
@@ -72,32 +84,45 @@ export function fallbackAnalysis(request: string): BriefResponse {
     const quote = clauses.find(c => v.test.test(c));
     if (quote && !has(v.slot)) add(unclear, v.slot, v.label, quote, 'Needs a concrete, checkable definition.');
   }
-  const exactIndex = clauses.findIndex(c => EXACT_DATE.test(c));
-  const exact = exactIndex < 0 ? undefined : clauses[exactIndex];
+  const exactValues = uniqueByValue(collectMatches(EXACT_DATE, clauses));
   const vague = clauses.find(c => VAGUE_DATE.test(c));
-  if (exact) {
-    const exactMatch = EXACT_DATE.exec(exact)!;
-    const tentative = isTentative(exact, exactIndex, exactMatch.index, [...FEATURES.map(f => f.test), EXACT_DATE]);
-    add(tentative ? unclear : confirmed, 'deadline', `Deadline: ${exactMatch[0]}`, exact, tentative ? 'Tentative date. Confirm before treating it as a deadline.' : '');
+  if (exactValues.length > 1) conflicts.push({ issue: 'Multiple deadlines are mentioned; confirm which date applies.', evidence: exactValues.map(value => value.clause) });
+  if (exactValues.length) {
+    for (const value of exactValues) {
+      const tentative = exactValues.length > 1 || isTentative(value.clause, value.clauseIndex, value.index, [...FEATURES.map(f => f.test), EXACT_DATE]);
+      add(tentative ? unclear : confirmed, 'deadline', `Deadline: ${value.value}`, value.clause, tentative ? 'Tentative or conflicting date. Confirm before treating it as a deadline.' : '');
+    }
+  } else if (vague) add(unclear, 'deadline', 'Deadline', vague, 'No exact date was given.');
+
+  const moneyValues = uniqueByValue(collectMatches(MONEY, clauses));
+  if (moneyValues.length > 1) conflicts.push({ issue: 'Multiple budget amounts are mentioned; confirm which amount applies.', evidence: moneyValues.map(value => value.clause) });
+  for (const value of moneyValues) {
+    const tentative = moneyValues.length > 1 || isTentative(value.clause, value.clauseIndex, value.index, [...FEATURES.map(f => f.test), MONEY]);
+    add(tentative ? unclear : confirmed, 'budget', `Budget: ${value.value}`, value.clause, tentative ? 'Tentative or conflicting amount. Confirm before treating it as a budget.' : '');
   }
-  else if (vague) add(unclear, 'deadline', 'Deadline', vague, 'No date was given.');
-  const money = clauses.find(c => MONEY.test(c));
-  if (money) {
-    const moneyMatch = MONEY.exec(money)!;
-    const tentative = isTentative(money, clauses.indexOf(money), moneyMatch.index, [...FEATURES.map(f => f.test), MONEY]);
-    add(tentative ? unclear : confirmed, 'budget', `Budget: ${moneyMatch[0]}`, money, tentative ? 'Tentative amount. Confirm before treating it as a budget.' : '');
+
+  const owners = uniqueByValue(collectMatches(CONTENT_OWNER, clauses));
+  if (owners.length > 1) conflicts.push({ issue: 'Different content-supply arrangements are mentioned; confirm who is responsible.', evidence: owners.map(value => value.clause) });
+  for (const value of owners) {
+    const tentative = owners.length > 1 || isTentative(value.clause, value.clauseIndex, value.index, [...FEATURES.map(f => f.test), CONTENT_OWNER]);
+    add(tentative ? unclear : confirmed, 'content', 'Content supply agreed', value.clause, tentative ? 'Tentative or conflicting content plan. Confirm who will supply it.' : '');
   }
-  const owner = clauses.find(c => CONTENT_OWNER.test(c));
-  if (owner) {
-    const ownerMatch = CONTENT_OWNER.exec(owner)!;
-    const tentative = isTentative(owner, clauses.indexOf(owner), ownerMatch.index, [...FEATURES.map(f => f.test), CONTENT_OWNER]);
-    add(tentative ? unclear : confirmed, 'content', 'Content supply agreed', owner, tentative ? 'Tentative content plan. Confirm who will supply it.' : '');
+
+  const audiences = uniqueByValue(collectMatches(AUDIENCE, clauses));
+  if (audiences.length > 1) conflicts.push({ issue: 'Multiple audiences are mentioned; confirm which audience is in scope.', evidence: audiences.map(value => value.clause) });
+  for (const value of audiences) {
+    const tentative = audiences.length > 1 || isTentative(value.clause, value.clauseIndex, value.index, [...FEATURES.map(f => f.test), AUDIENCE]);
+    add(tentative ? unclear : confirmed, 'audience', `Intended users: ${value.value}`, value.clause, tentative ? 'Tentative or conflicting audience. Confirm who the users are.' : '');
   }
-  const audience = clauses.find(c => AUDIENCE.test(c));
-  if (audience) {
-    const audienceMatch = AUDIENCE.exec(audience)!;
-    const tentative = isTentative(audience, clauses.indexOf(audience), audienceMatch.index, [...FEATURES.map(f => f.test), AUDIENCE]);
-    add(tentative ? unclear : confirmed, 'audience', 'Intended users are named', audience, tentative ? 'Tentative audience. Confirm who the users are.' : '');
+
+  const wantsBooking = [...confirmed, ...unclear].some(x => x.slot === 'booking');
+  const bookingMethodGiven = clauses.some((clause, index) => {
+    const match = BOOKING_METHOD.exec(clause);
+    return Boolean(match && !isNegated(clause, BOOKING_METHOD) && !isTentative(clause, index, match.index, [...FEATURES.map(feature => feature.test), BOOKING_METHOD]));
+  });
+  if (wantsBooking && !bookingMethodGiven) {
+    const bookingEvidence = [...confirmed, ...unclear].find(x => x.slot === 'booking')?.evidence ?? null;
+    add(unclear, 'booking_method', 'Booking method', bookingEvidence, 'The request does not say how a client should book an appointment.');
   }
 
   const wantsOrder = has('ordering') && !exclusions.some(x => x.slot === 'ordering');
@@ -131,11 +156,16 @@ export function fallbackAnalysis(request: string): BriefResponse {
     originalRequest: text, confirmed, unclear, missing, exclusions, conflicts, questions,
     deliverables: confirmed.filter(x => FEATURES.some(f => f.slot === x.slot)).map(x => x.requirement),
     completionCriteria: ['Each checklist item works as described and the client has reviewed it.', 'Open questions are answered or written down as out of scope.'],
-    interpretationOptions: wantsOrder && !methodGiven ? ORDER_READINGS : []
+    interpretationOptions: wantsBooking && !bookingMethodGiven ? BOOKING_READINGS : wantsOrder && !methodGiven ? ORDER_READINGS : []
   };
 }
 
 export const ORDER_READINGS: BriefResponse['interpretationOptions'] = [
   { title: 'Button that opens WhatsApp', description: 'Customers start the order as a message.', includes: ['Order button', 'Pre-filled WhatsApp message'], stillToDecide: ['How payment is collected', 'How orders are tracked'] },
   { title: 'Cart with online payment', description: 'Customers order and pay on the site.', includes: ['Product list', 'Cart', 'Payment gateway', 'Order management'], stillToDecide: ['Payment gateway account', 'Refund policy'] }
+];
+
+export const BOOKING_READINGS: BriefResponse['interpretationOptions'] = [
+  { title: 'Self-service online scheduling', description: 'Clients choose an available appointment time on the site.', includes: ['Availability calendar', 'Appointment time selection', 'Booking confirmation'], stillToDecide: ['Calendar rules', 'Rescheduling and cancellation policy'] },
+  { title: 'Appointment request', description: 'Clients request a time and the business confirms it.', includes: ['Appointment enquiry form', 'Contact details', 'Confirmation workflow'], stillToDecide: ['How requests are reviewed', 'How confirmations are sent'] }
 ];

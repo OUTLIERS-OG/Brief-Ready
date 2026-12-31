@@ -195,3 +195,109 @@ test('interpretation alternatives appear for ambiguity but disappear when the me
   assert.equal(decided.interpretationOptions.length, 0);
   assert.ok(!decided.questions.some(question => question.relatedRequirement === 'ordering_method'));
 });
+
+test('positive evidence cannot support an exclusion and explicit negative evidence cannot confirm a feature', () => {
+  const positiveRequest = 'Need a website.';
+  const positiveBase = fallbackAnalysis(positiveRequest);
+  const falselyExcluded = enforceEvidence({
+    ...positiveBase,
+    confirmed: [],
+    exclusions: [{ slot: 'website', requirement: 'Website', evidence: positiveRequest, rationale: '' }]
+  }, positiveRequest);
+  assert.ok(!falselyExcluded.exclusions.some(item => item.slot === 'website'));
+  assert.ok(falselyExcluded.unclear.some(item => item.slot === 'website'));
+
+  const negativeRequest = 'No website is needed.';
+  const falselyConfirmed = enforceEvidence({
+    ...fallbackAnalysis(negativeRequest),
+    confirmed: [{ slot: 'website', requirement: 'Website', evidence: negativeRequest, rationale: '' }],
+    exclusions: []
+  }, negativeRequest);
+  assert.ok(!falselyConfirmed.confirmed.some(item => item.slot === 'website'));
+  assert.ok(falselyConfirmed.unclear.some(item => item.slot === 'website'));
+});
+
+test('conflicts require evidence for both relevant sides', () => {
+  const input = 'Need a website. We also accept online payments.';
+  const result = enforceEvidence({
+    ...fallbackAnalysis(input),
+    conflicts: [{ issue: 'Website is both requested and ruled out.', evidence: ['Need a website.', 'We also accept online payments.'] }]
+  }, input);
+  assert.equal(result.conflicts.length, 0);
+});
+
+test('one quote cannot validate both sides of a conflict', () => {
+  const input = 'Keep it low-cost but include premium features.';
+  const issue = 'A low-cost constraint sits next to premium or enterprise features. Which takes priority?';
+  const base = fallbackAnalysis(input);
+  const oneQuote = enforceEvidence({
+    ...base,
+    conflicts: [{ issue, evidence: [input] }]
+  }, input);
+  assert.equal(oneQuote.conflicts.length, 0);
+
+  const distinctQuotes = enforceEvidence({
+    ...base,
+    conflicts: [{ issue, evidence: ['Keep it low-cost', 'include premium features.'] }]
+  }, input);
+  assert.equal(distinctQuotes.conflicts.length, 1);
+});
+
+test('deliverables are rebuilt only from grounded confirmed features', () => {
+  const input = 'Need a website.';
+  const result = enforceEvidence({
+    ...fallbackAnalysis(input),
+    deliverables: ['Premium admin dashboard', 'Unrequested mobile app']
+  }, input);
+  assert.deepEqual(result.deliverables, ['Website']);
+});
+
+test('new-customer audience wording is extracted from the request', () => {
+  const input = 'Need a website for new customers.';
+  const result = fallbackAnalysis(input);
+  assert.ok(result.confirmed.some(item => item.slot === 'audience' && /new customers/i.test(item.evidence ?? '')));
+});
+
+test('booking method ambiguity creates a question and two readings only while unresolved', () => {
+  const input = 'Need appointment booking for clients.';
+  const base = fallbackAnalysis(input);
+  const result = enforceEvidence(base, input);
+  assert.ok(result.unclear.some(item => item.slot === 'booking_method'));
+  assert.ok(result.questions.some(question => question.relatedRequirement === 'booking_method'));
+  assert.equal(result.interpretationOptions.length, 2);
+  assert.notEqual(result.interpretationOptions[0].title, result.interpretationOptions[1].title);
+
+  const forgedMethod = enforceEvidence({
+    ...base,
+    confirmed: [...base.confirmed, { slot: 'booking_method', requirement: 'Online booking', evidence: input, rationale: '' }],
+    unclear: base.unclear.filter(item => item.slot !== 'booking_method')
+  }, input);
+  assert.ok(!forgedMethod.confirmed.some(item => item.slot === 'booking_method'));
+  assert.ok(forgedMethod.unclear.some(item => item.slot === 'booking_method'));
+  assert.ok(forgedMethod.questions.some(question => question.relatedRequirement === 'booking_method'));
+  assert.equal(forgedMethod.interpretationOptions.length, 2);
+
+  const specified = 'Need appointment booking for clients. Clients can book online.';
+  const resolved = enforceEvidence(fallbackAnalysis(specified), specified);
+  assert.ok(!resolved.questions.some(question => question.relatedRequirement === 'booking_method'));
+  assert.equal(resolved.interpretationOptions.length, 0);
+});
+
+test('multiple material values are preserved as unclear instead of choosing the first', () => {
+  const input = 'The deadline is 20 January or 22 January, and the budget is ₹5,000 or ₹8,000.';
+  const result = fallbackAnalysis(input);
+  assert.equal(result.unclear.filter(item => item.slot === 'deadline').length, 2);
+  assert.equal(result.unclear.filter(item => item.slot === 'budget').length, 2);
+  assert.ok(result.conflicts.some(conflict => /multiple deadlines/i.test(conflict.issue)));
+  assert.ok(result.conflicts.some(conflict => /multiple budget amounts/i.test(conflict.issue)));
+});
+
+test('fallback and model-shaped outputs receive the same evidence, status, and deliverable checks', () => {
+  const input = 'Build a website. No blog.';
+  const base = fallbackAnalysis(input);
+  const fallbackResult = enforceEvidence(base, input);
+  const modelResult = enforceEvidence({ ...base, deliverables: ['Premium dashboard', 'Mobile app'] }, input);
+  assert.deepEqual(modelResult.confirmed.map(item => item.slot), fallbackResult.confirmed.map(item => item.slot));
+  assert.deepEqual(modelResult.exclusions.map(item => item.slot), fallbackResult.exclusions.map(item => item.slot));
+  assert.deepEqual(modelResult.deliverables, fallbackResult.deliverables);
+});
