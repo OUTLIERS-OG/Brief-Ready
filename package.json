@@ -8,6 +8,8 @@
     "start": "next start",
     "evaluate": "tsx evaluation/evaluate.ts",
     "test": "tsx --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "check": "npm test && npm run typecheck && npm run build",
     "standalone": "node standalone/build.mjs"
   },
   "dependencies": {

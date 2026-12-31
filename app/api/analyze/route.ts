@@ -6,5 +6,7 @@ export const maxDuration = 30;
 const handleAnalyzePost = createAnalyzePostHandler();
 
 export async function POST(req: Request) {
-  return handleAnalyzePost(req);
+  const response = await handleAnalyzePost(req);
+  response.headers.set('Cache-Control', 'no-store');
+  return response;
 }
