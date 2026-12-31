@@ -35,7 +35,26 @@ export const VAGUE: Topic[] = [
   { slot: 'reference', label: 'Reference product: which parts?', test: /\bsomething like\b|\blike our existing\b/i }
 ];
 
-export const HEDGE = /\b(maybe|might|may|possibly|perhaps|later|someday|if possible|if we have time|not sure|thinking about|phase (two|2)|could (you|we) (also )?add|would be nice|eventually)\b/i;
+export const HEDGE = /\b(maybe|might|may(?=\s+[a-z])|probably|possibly|perhaps|later|someday|if possible|if we have time|not sure|thinking about|phase (two|2)|could (you|we) (also )?add|would be nice|eventually)\b/i;
+
+/** Applies a hedge to the next topic mention, or the nearest preceding one for a postposed hedge. */
+export function isHedgedMention(text: string, mentionIndex: number, topicTests: RegExp[] = FEATURES.map(topic => topic.test)): boolean {
+  const hedgePattern = new RegExp(HEDGE.source, `${HEDGE.flags}g`);
+  const mentions = topicTests.flatMap(topic => {
+    const flags = `${topic.flags.replace(/[gy]/g, '')}g`;
+    return [...text.matchAll(new RegExp(topic.source, flags))].map(match => ({ index: match.index ?? 0, end: (match.index ?? 0) + match[0].length }));
+  }).sort((a, b) => a.index - b.index);
+
+  return [...text.matchAll(hedgePattern)].some(hedge => {
+    const start = hedge.index ?? 0;
+    const end = start + hedge[0].length;
+    const before = mentions.filter(mention => mention.end <= start).at(-1);
+    const after = mentions.find(mention => mention.index >= end);
+    const target = after ?? before;
+    return target?.index === mentionIndex;
+  });
+}
+
 export const EXACT_DATE = /\b(\d{1,2}(st|nd|rd|th)?\s+(of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(\s+\d{4})?|(january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(st|nd|rd|th)?|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|in \d+ (days?|weeks?|months?))\b/i;
 export const VAGUE_DATE = /\b(quickly|quick|soon|asap|as soon as possible|urgent(ly)?|before the [a-z]+|next (week|month))\b/i;
 export const MONEY = /(₹|\$|\brs\.?|\binr\b|\busd\b)\s?\d[\d,]*(\.\d+)?\s?(k|lakh)?|\b\d[\d,]*\s?(rupees|dollars|lakh)\b/i;

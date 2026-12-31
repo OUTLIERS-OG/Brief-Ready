@@ -1,5 +1,5 @@
 import type { BriefResponse, Requirement } from '@/lib/schemas/briefSchema';
-import { AUDIENCE, CONTENT_OWNER, EXACT_DATE, FEATURES, HEDGE, MONEY, VAGUE, VAGUE_DATE } from './lexicon';
+import { AUDIENCE, CONTENT_OWNER, EXACT_DATE, FEATURES, HEDGE, isHedgedMention, MONEY, VAGUE, VAGUE_DATE } from './lexicon';
 
 /** Sentences, further split at "but" and ";" so one negation or hedge does not leak across. Every piece is an exact substring. */
 export function splitClauses(text: string): string[] {
@@ -19,6 +19,7 @@ export function isNegated(clause: string, test: RegExp): boolean {
 
 const QUESTIONS: Record<string, [string, string, string[]]> = {
   ordering_method: ['How should customers place an order?', 'It changes the workflow and integrations.', ['WhatsApp or enquiry button', 'Cart with online payment', 'Something else', 'Not sure yet']],
+  reference: ['Which parts of that reference should this project take inspiration from?', 'A product name does not identify which workflows or features are in scope.', ['Visual style', 'Product catalogue', 'Ordering flow', 'Something else', 'Not sure yet']],
   deadline: ['What date does this need to be ready by?', 'The timeline limits what fits in scope.', ['Flexible, to be agreed', 'Not sure yet']],
   budget: ['What budget range should the work fit?', 'It decides what is realistic.', ['Need guidance', 'Not sure yet']],
   content: ['Who will supply the text and images?', 'Missing content is a common cause of delay.', ['Client provides it', 'We write and source it', 'Not sure yet']],
@@ -27,6 +28,7 @@ const QUESTIONS: Record<string, [string, string, string[]]> = {
   performance: ['Does “fast” mean page loading or delivery time?', 'These are very different pieces of work.', ['Pages load quickly', 'Delivered quickly', 'Both', 'Not sure yet']],
   completion: ['How will we both know the work is finished?', 'An agreed definition of done avoids disputes.', ['Agreed pages and features work on the live site', 'Client signs off a review', 'Not sure yet']]
 };
+const QUESTION_PRIORITY = ['deadline', 'budget', 'ordering_method', 'reference', 'audience', 'content', 'payment', 'booking', 'login', 'design', 'security', 'performance', 'completion'];
 
 export function fallbackAnalysis(request: string): BriefResponse {
   const text = request.trim();
@@ -36,24 +38,30 @@ export function fallbackAnalysis(request: string): BriefResponse {
   const has = (slot: string) => [...confirmed, ...unclear, ...exclusions].some(x => x.slot === slot);
   const add = (list: Requirement[], slot: string, requirement: string, evidence: string | null, rationale = '') => list.push({ slot, requirement, evidence, rationale });
   const wanted = new Map<string, string>(), refused = new Map<string, string>();
-  const isTentative = (clause: string, index: number) => {
-    const trailing = clauses[index + 1];
-    return HEDGE.test(clause) || (!!trailing && HEDGE.test(trailing) && !FEATURES.some(f => f.test.test(trailing)));
+  const isTentative = (clause: string, clauseIndex: number, mentionIndex: number, topicTests = FEATURES.map(f => f.test)) => {
+    const trailing = clauses[clauseIndex + 1];
+    const context = trailing && HEDGE.test(trailing) ? `${clause} ${trailing}` : clause;
+    return isHedgedMention(context, mentionIndex, topicTests);
   };
 
   clauses.forEach((clause, i) => {
-    // A short hedge such as "Maybe after launch." qualifies the sentence before or after it.
-    const trailing = clauses[i + 1];
-    const trailingHedge = !!trailing && HEDGE.test(trailing) && !FEATURES.some(f => f.test.test(trailing));
-    const hedged = HEDGE.test(clause) || trailingHedge;
     for (const f of FEATURES) {
       if (!f.test.test(clause)) continue;
       const referenceIndex = clause.search(/\bsomething like\b/i);
       const featureIndex = f.test.exec(clause)!.index;
+      const hedged = isTentative(clause, i, featureIndex);
       if (f.slot === 'ios' && !/\bandroid\b/i.test(text)) continue;
       if (f.slot === 'mobile_app' && /\bios\b/i.test(clause) && !/\b(android|mobile app)\b/i.test(clause)) continue;
       if (f.slot === 'payment' && /refund/i.test(clause)) continue;
-      if (isNegated(clause, f.test)) { refused.set(f.slot, clause); if (!has(f.slot)) add(exclusions, f.slot, f.label, clause, 'The client said this is not wanted.'); continue; }
+      if (isNegated(clause, f.test)) {
+        if (hedged) {
+          if (!has(f.slot)) add(unclear, f.slot, f.label, clause, 'Tentative negative wording. Confirm whether this is out of scope.');
+        } else {
+          refused.set(f.slot, clause);
+          if (!has(f.slot)) add(exclusions, f.slot, f.label, clause, 'The client said this is not wanted.');
+        }
+        continue;
+      }
       if (hedged || (referenceIndex >= 0 && featureIndex >= referenceIndex)) { if (!has(f.slot)) add(unclear, f.slot, f.label, clause, 'Tentative wording. Confirm before adding it to scope.'); continue; }
       wanted.set(f.slot, clause);
       if (!has(f.slot)) add(confirmed, f.slot, f.label, clause);
@@ -68,16 +76,29 @@ export function fallbackAnalysis(request: string): BriefResponse {
   const exact = exactIndex < 0 ? undefined : clauses[exactIndex];
   const vague = clauses.find(c => VAGUE_DATE.test(c));
   if (exact) {
-    const tentative = isTentative(exact, exactIndex);
-    add(tentative ? unclear : confirmed, 'deadline', `Deadline: ${EXACT_DATE.exec(exact)![0]}`, exact, tentative ? 'Tentative date. Confirm before treating it as a deadline.' : '');
+    const exactMatch = EXACT_DATE.exec(exact)!;
+    const tentative = isTentative(exact, exactIndex, exactMatch.index, [...FEATURES.map(f => f.test), EXACT_DATE]);
+    add(tentative ? unclear : confirmed, 'deadline', `Deadline: ${exactMatch[0]}`, exact, tentative ? 'Tentative date. Confirm before treating it as a deadline.' : '');
   }
   else if (vague) add(unclear, 'deadline', 'Deadline', vague, 'No date was given.');
   const money = clauses.find(c => MONEY.test(c));
-  if (money) add(HEDGE.test(money) ? unclear : confirmed, 'budget', `Budget: ${MONEY.exec(money)![0]}`, money);
+  if (money) {
+    const moneyMatch = MONEY.exec(money)!;
+    const tentative = isTentative(money, clauses.indexOf(money), moneyMatch.index, [...FEATURES.map(f => f.test), MONEY]);
+    add(tentative ? unclear : confirmed, 'budget', `Budget: ${moneyMatch[0]}`, money, tentative ? 'Tentative amount. Confirm before treating it as a budget.' : '');
+  }
   const owner = clauses.find(c => CONTENT_OWNER.test(c));
-  if (owner) add(confirmed, 'content', 'Content supply agreed', owner);
+  if (owner) {
+    const ownerMatch = CONTENT_OWNER.exec(owner)!;
+    const tentative = isTentative(owner, clauses.indexOf(owner), ownerMatch.index, [...FEATURES.map(f => f.test), CONTENT_OWNER]);
+    add(tentative ? unclear : confirmed, 'content', 'Content supply agreed', owner, tentative ? 'Tentative content plan. Confirm who will supply it.' : '');
+  }
   const audience = clauses.find(c => AUDIENCE.test(c));
-  if (audience) add(confirmed, 'audience', 'Intended users are named', audience);
+  if (audience) {
+    const audienceMatch = AUDIENCE.exec(audience)!;
+    const tentative = isTentative(audience, clauses.indexOf(audience), audienceMatch.index, [...FEATURES.map(f => f.test), AUDIENCE]);
+    add(tentative ? unclear : confirmed, 'audience', 'Intended users are named', audience, tentative ? 'Tentative audience. Confirm who the users are.' : '');
+  }
 
   const wantsOrder = has('ordering') && !exclusions.some(x => x.slot === 'ordering');
   const methodGiven = refused.has('payment') || wanted.has('whatsapp') || wanted.has('payment');
@@ -101,7 +122,7 @@ export function fallbackAnalysis(request: string): BriefResponse {
   for (const [slot, clause] of refused) if (wanted.has(slot)) conflicts.push({ issue: `${FEATURES.find(f => f.slot === slot)!.label} is both requested and ruled out.`, evidence: [wanted.get(slot)!, clause] });
 
   const open = [...unclear, ...missing].map(x => x.slot);
-  const questions = Object.keys(QUESTIONS).filter(slot => open.includes(slot)).map(slot => {
+  const questions = Object.keys(QUESTIONS).filter(slot => open.includes(slot)).sort((a, b) => QUESTION_PRIORITY.indexOf(a) - QUESTION_PRIORITY.indexOf(b)).map(slot => {
     const [question, whyItMatters, options] = QUESTIONS[slot];
     return { question, whyItMatters, options, relatedRequirement: slot };
   }).slice(0, 5);

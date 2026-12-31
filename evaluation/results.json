@@ -439,18 +439,60 @@
     ]
   },
   "classificationRegressions": {
-    "passed": 0,
-    "total": 2,
-    "wronglyConfirmed": 1,
+    "passed": 6,
+    "total": 6,
+    "wronglyConfirmed": 0,
     "rows": [
       {
         "id": "hedged-exact-date",
         "input": "Maybe by 20 January. Need a website.",
-        "passed": false,
-        "problems": [
-          "expected deadline in unclear",
-          "wrongly confirmed deadline"
-        ],
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website"
+          ],
+          "unclear": [
+            "deadline"
+          ],
+          "excluded": []
+        }
+      },
+      {
+        "id": "comparison-does-not-downgrade-explicit-request",
+        "input": "Need a website. Something like Shopify.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website"
+          ],
+          "unclear": [
+            "reference"
+          ],
+          "excluded": []
+        }
+      },
+      {
+        "id": "hedge-does-not-leak-across-features",
+        "input": "Need a website, maybe add a blog later.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website"
+          ],
+          "unclear": [
+            "blog"
+          ],
+          "excluded": []
+        }
+      },
+      {
+        "id": "may-month-is-not-a-hedge",
+        "input": "The website must be ready by 20 May 2027.",
+        "passed": true,
+        "problems": [],
         "got": {
           "confirmed": [
             "website",
@@ -461,39 +503,46 @@
         }
       },
       {
-        "id": "comparison-does-not-downgrade-explicit-request",
-        "input": "Need a website. Something like Shopify.",
-        "passed": false,
-        "problems": [
-          "expected website in confirmed",
-          "wrongly unclear website"
-        ],
+        "id": "tentative-negative-is-not-an-exclusion",
+        "input": "Maybe no website is needed.",
+        "passed": true,
+        "problems": [],
         "got": {
           "confirmed": [],
           "unclear": [
-            "reference",
             "website"
           ],
           "excluded": []
+        }
+      },
+      {
+        "id": "explicit-negative-remains-an-exclusion",
+        "input": "No website is needed.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [],
+          "unclear": [],
+          "excluded": [
+            "website"
+          ]
         }
       }
     ]
   },
   "replyRegressions": {
-    "passed": 0,
-    "total": 4,
+    "passed": 6,
+    "total": 6,
     "rows": [
       {
         "id": "negative-deadline-reply",
         "request": "Need a website for our shop.",
         "reply": "No deadline yet.",
         "rationale": "A missing deadline has not been agreed just because the client says no date is set yet.",
-        "passed": false,
-        "problems": [
-          "expected deadline not to be confirmed"
-        ],
+        "passed": true,
+        "problems": [],
         "got": {
-          "deadline": "confirmed"
+          "deadline": "unclear"
         }
       },
       {
@@ -501,12 +550,10 @@
         "request": "Need a website for our shop.",
         "reply": "No budget set yet.",
         "rationale": "An undecided budget must not be recorded as a confirmed budget.",
-        "passed": false,
-        "problems": [
-          "expected budget not to be confirmed"
-        ],
+        "passed": true,
+        "problems": [],
         "got": {
-          "budget": "confirmed"
+          "budget": "unclear"
         }
       },
       {
@@ -514,12 +561,10 @@
         "request": "Need a website for our shop.",
         "reply": "No content available yet.",
         "rationale": "Unavailable content is unresolved, not a confirmed content decision.",
-        "passed": false,
-        "problems": [
-          "expected content not to be confirmed"
-        ],
+        "passed": true,
+        "problems": [],
         "got": {
-          "content": "confirmed"
+          "content": "unclear"
         }
       },
       {
@@ -527,12 +572,32 @@
         "request": "Need a website for our shop.",
         "reply": "No target audience decided yet.",
         "rationale": "An undecided audience must not be recorded as confirmed.",
-        "passed": false,
-        "problems": [
-          "expected audience not to be confirmed"
-        ],
+        "passed": true,
+        "problems": [],
         "got": {
-          "audience": "confirmed"
+          "audience": "unclear"
+        }
+      },
+      {
+        "id": "concrete-deadline-after-negative-preface",
+        "request": "Need a website for our shop.",
+        "reply": "No, the deadline is 20 January.",
+        "rationale": "A conversational 'No,' before a concrete date does not make the date unresolved.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "deadline": "confirmed"
+        }
+      },
+      {
+        "id": "concrete-budget-after-negative-preface",
+        "request": "Need a website for our shop.",
+        "reply": "No, the budget is ₹5,000.",
+        "rationale": "A conversational 'No,' before an explicit amount does not make the budget unresolved.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "budget": "confirmed"
         }
       }
     ]

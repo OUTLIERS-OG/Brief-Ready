@@ -26,5 +26,19 @@
     "reply": "No target audience decided yet.",
     "notStatus": {"audience": ["confirmed", "excluded"]},
     "rationale": "An undecided audience must not be recorded as confirmed."
+  },
+  {
+    "id": "concrete-deadline-after-negative-preface",
+    "request": "Need a website for our shop.",
+    "reply": "No, the deadline is 20 January.",
+    "expectStatus": {"deadline": "confirmed"},
+    "rationale": "A conversational 'No,' before a concrete date does not make the date unresolved."
+  },
+  {
+    "id": "concrete-budget-after-negative-preface",
+    "request": "Need a website for our shop.",
+    "reply": "No, the budget is ₹5,000.",
+    "expectStatus": {"budget": "confirmed"},
+    "rationale": "A conversational 'No,' before an explicit amount does not make the budget unresolved."
   }
 ]

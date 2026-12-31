@@ -15,9 +15,46 @@
     "expect": {
       "confirmed": ["website"],
       "unclear": ["reference"],
-      "notConfirmed": ["website"],
       "notUnclear": ["website"]
     },
     "rationale": "A product reference can leave its implied features open, but must not demote the explicitly requested website."
+  },
+  {
+    "id": "hedge-does-not-leak-across-features",
+    "input": "Need a website, maybe add a blog later.",
+    "expect": {
+      "confirmed": ["website"],
+      "unclear": ["blog"],
+      "notUnclear": ["website"],
+      "notConfirmed": ["blog"]
+    },
+    "rationale": "A tentative blog suggestion must not downgrade a separate explicit website requirement."
+  },
+  {
+    "id": "may-month-is-not-a-hedge",
+    "input": "The website must be ready by 20 May 2027.",
+    "expect": {
+      "confirmed": ["website", "deadline"],
+      "notUnclear": ["deadline"]
+    },
+    "rationale": "May in an exact date is a month name, not uncertainty."
+  },
+  {
+    "id": "tentative-negative-is-not-an-exclusion",
+    "input": "Maybe no website is needed.",
+    "expect": {
+      "unclear": ["website"],
+      "notConfirmed": ["website"]
+    },
+    "rationale": "A tentative negative must not become a firm exclusion."
+  },
+  {
+    "id": "explicit-negative-remains-an-exclusion",
+    "input": "No website is needed.",
+    "expect": {
+      "excluded": ["website"],
+      "notConfirmed": ["website"]
+    },
+    "rationale": "An unhedged explicit negative should remain an exclusion."
   }
 ]
