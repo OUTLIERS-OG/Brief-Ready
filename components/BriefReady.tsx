@@ -123,6 +123,7 @@ export default function BriefReady({ offline = false }: { offline?: boolean }) {
     </section></main> : <main className="work">
       <aside className="source-rail"><div className="rail-title"><div><span className="section-kicker">SOURCE MESSAGE</span><h2>Their words</h2></div><span className="source-count">{ws.analysis.originalRequest.length} chars</span></div>
         <Marked text={ws.analysis.originalRequest} items={ws.items} active={active} onPick={setActive}/>
+        <p className="source-help" id="source-help">Select a highlighted passage to connect it with the matching requirement.</p>
         <div className="rail-legend" role="group" aria-label="Source highlight legend"><span className="hl-confirmed">Confirmed</span><span className="hl-unclear">Unclear</span><span className="hl-missing">Missing</span><span className="hl-excluded">Excluded</span></div>
         <div className="source-summary"><div className="summary-head"><strong>Status at a glance</strong><span>{ws.items.length} points</span></div><div className="summary-grid">{['Confirmed','Unclear','Missing','Excluded'].map((label,i)=><div key={label}><i className={`dot ${['confirmed-dot','unclear-dot','missing-dot','excluded-dot'][i]}`}/><strong>{counts[i]}</strong><span>{label}</span></div>)}</div></div>
         <p className="tally">{open === 0 ? 'No open points left.' : `${open} ${open === 1 ? 'point is' : 'points are'} still open.`}</p>

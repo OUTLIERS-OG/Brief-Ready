@@ -30,7 +30,7 @@ export default function Marked({ text, items, active, onPick }: { text: string; 
         const status = RANK.find(r => here.some(i => i.status === r))!;
         const lit = active !== null && here.some(i => i.quote === active);
         const labels = here.map(i => i.label).join(', ');
-        return <button type="button" key={start} className={`hl hl-${status}${lit ? ' lit' : ''}`} onClick={() => onPick(here[0].quote!)} aria-label={`Evidence for ${labels}: “${part.trim()}”`} title={labels}>{part}</button>;
+        return <button type="button" key={start} className={`hl hl-${status}${lit ? ' lit' : ''}`} onClick={() => onPick(here[0].quote!)} aria-label={`Evidence for ${labels}: “${part.trim()}”`} aria-describedby="source-help" aria-pressed={lit} title={`Select evidence for ${labels}`}>{part}</button>;
       })}
     </p>
   );

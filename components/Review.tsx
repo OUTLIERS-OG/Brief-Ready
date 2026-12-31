@@ -10,6 +10,8 @@ export default function Review({ ws, update, active, setActive }: Props) {
   const patch = (id: string, change: Partial<Item>) => update({ ...ws, items: ws.items.map(i => i.id === id ? { ...i, ...change } : i) });
   const count = (s: Status) => ws.items.filter(i => i.status === s).length;
   const shown = ORDER.filter(s => filter === 'all' || filter === s);
+  const visibleCount = ws.items.filter(i => filter === 'all' || i.status === filter).length;
+  const filterLabel = filter === 'all' ? 'all requirements' : `${STATUS_LABEL[filter]} requirements`;
 
   return (
     <div className="stack">
@@ -17,24 +19,25 @@ export default function Review({ ws, update, active, setActive }: Props) {
         <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All <b>{ws.items.length}</b></button>
         {ORDER.map(s => <button type="button" key={s} className={`f-${s}`} aria-pressed={filter === s} onClick={() => setFilter(s)}>{STATUS_LABEL[s]} <b>{count(s)}</b></button>)}
       </div>
+      <p className="filter-summary" aria-live="polite">Showing <strong>{visibleCount}</strong> {filterLabel}.</p>
 
       {ws.analysis.conflicts.map(c => (
-        <div className="conflict" key={c.issue}>
-          <h3>Possible conflict</h3>
+        <section className="conflict" key={c.issue} aria-labelledby={`conflict-${c.issue}`}>
+          <div className="conflict-heading"><h3 id={`conflict-${c.issue}`}>Possible conflict</h3><span className="state-pill state-attention">Needs review</span></div>
           <p>{c.issue}</p>
-          <div className="sides">{c.evidence.map(e => <blockquote key={e}>{e}</blockquote>)}</div>
-        </div>
+          <div className="sides">{c.evidence.map((e, index) => <div className="evidence-side" key={e}><span className="evidence-label">Evidence {index + 1}</span><blockquote>{e}</blockquote></div>)}</div>
+        </section>
       ))}
 
       <ul className="items">
         {shown.flatMap(s => ws.items.filter(i => i.status === s)).map(item => (
           <li key={item.id} className={`item s-${item.status}${active && item.quote === active ? ' lit' : ''}`} onMouseEnter={() => setActive(item.quote)} onMouseLeave={() => setActive(null)} onFocus={() => setActive(item.quote)}>
-            <input className="bare item-label" aria-label={`Requirement: ${item.label || 'Untitled requirement'}`} value={item.label} onChange={e => patch(item.id, { label: e.target.value })} />
+            <div className="item-title"><span className={`state-pill state-${item.status}`}>{STATUS_LABEL[item.status]}</span><input className="bare item-label" aria-label={`Requirement: ${item.label || 'Untitled requirement'}`} value={item.label} onChange={e => patch(item.id, { label: e.target.value })} /></div>
             <select aria-label={`Status of ${item.label}`} value={item.status} onChange={e => patch(item.id, { status: e.target.value as Status, source: 'Added by you' })}>
               {ORDER.map(o => <option key={o} value={o}>{STATUS_LABEL[o]}</option>)}
             </select>
             {item.answer && <p className="answer">{item.answer}</p>}
-            {item.quote && <p className="quote">“{item.quote}”</p>}
+            {item.quote && <p className="quote"><span className="quote-label">Client evidence</span>“{item.quote}”</p>}
             {(item.note || item.source !== 'Client request') && <p className="meta">{item.note}{item.source !== 'Client request' && <span className="source">{item.source}</span>}</p>}
           </li>
         ))}

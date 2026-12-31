@@ -8,6 +8,7 @@ export default function Clarify({ ws, update, copy }: Props) {
   const [reply, setReply] = useState('');
   const [found, setFound] = useState<{ matches: Match[]; unmatched: string[] } | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [announcement, setAnnouncement] = useState('');
   const readings = ws.analysis.interpretationOptions;
   const readingRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const readingCount = readings.length + 2;
@@ -37,11 +38,14 @@ export default function Clarify({ ws, update, copy }: Props) {
     const result = matchReply(reply, ws.items);
     setFound(result);
     setPicked(new Set(result.matches.filter(m => !m.clash && !m.hedged).map(m => m.key)));
+    setAnnouncement(`${result.matches.length} suggested ${result.matches.length === 1 ? 'match' : 'matches'} found. ${result.unmatched.length} ${result.unmatched.length === 1 ? 'sentence needs' : 'sentences need'} your direction.`);
   }
   function apply() {
     if (!found) return;
+    const appliedCount = found.matches.filter(m => picked.has(m.key)).length;
     update(applyMatches(ws, reply, found.matches.filter(m => picked.has(m.key))));
     setReply(''); setFound(null);
+    setAnnouncement(`${appliedCount} ${appliedCount === 1 ? 'reply' : 'replies'} applied. Tentative and unchecked replies remain unchanged.`);
   }
   const assign = (clause: string, itemId: string) => {
     if (!found) return;
@@ -115,13 +119,14 @@ export default function Clarify({ ws, update, copy }: Props) {
           <button className="btn quiet" onClick={() => { setReply('We need it by 20 January. No online payment, a WhatsApp button is fine. I will send the photos and text. Maybe a blog later.'); setFound(null); }}>Use a sample reply</button>
         </div>
         {found && (
-          <div className="matches">
-            {found.matches.length === 0 && <p>No automatic matches. Choose where each sentence belongs below.</p>}
+          <div className="matches" role="region" aria-labelledby="reply-results-heading">
+            <div className="match-heading"><div><h4 id="reply-results-heading">Reply review</h4><p className="hint">Select only the replies you want to apply. Tentative and conflicting replies remain visible for review.</p></div><span className="state-pill state-suggested">{found.matches.length} suggested</span></div>
+            {found.matches.length === 0 && <p className="empty-line">No automatic matches. Choose where each sentence belongs below.</p>}
             {found.matches.map(m => (
               <label key={m.key} className={m.clash ? 'match clash' : 'match'}>
                 <input type="checkbox" checked={picked.has(m.key)} onChange={() => { const next = new Set(picked); if (!next.delete(m.key)) next.add(m.key); setPicked(next); }} />
                 <span>
-                  <strong>{itemOf(m.itemId)?.label}</strong>
+                  <span className="match-topline"><strong>{itemOf(m.itemId)?.label}</strong><span className={`state-pill state-${m.clash ? 'conflict' : m.hedged ? 'tentative' : 'suggested'}`}>{m.clash ? 'Conflicting' : m.hedged ? 'Tentative' : 'Suggested'}</span></span>
                   <span className="quote">“{m.clause}”</span>
                   {m.hedged && <span className="warn">Tentative. Applying it keeps this as Unclear.</span>}
                   {m.clash && <span className="warn">Clashes with what you have: {STATUS_LABEL[itemOf(m.itemId)!.status]}, “{itemOf(m.itemId)?.answer || itemOf(m.itemId)?.quote || itemOf(m.itemId)?.label}”. Tick to replace it.</span>}
@@ -129,8 +134,9 @@ export default function Clarify({ ws, update, copy }: Props) {
               </label>
             ))}
             {found.unmatched.map(c => (
-              <div className="match" key={c}>
+              <div className="match unmatched" key={c}>
                 <span><span className="quote">“{c}”</span>
+                  <span className="state-pill state-unmatched">Unmatched</span>
                   <select aria-label={`Where does “${c}” belong?`} value="" onChange={e => assign(c, e.target.value)}>
                     <option value="" disabled>Choose what this answers</option>
                     {ws.items.map(i => <option key={i.id} value={i.id}>{i.label}</option>)}
@@ -138,10 +144,12 @@ export default function Clarify({ ws, update, copy }: Props) {
                 </span>
               </div>
             ))}
+            <p className="apply-help">Applying a selected reply updates only the linked requirement. Nothing is applied automatically.</p>
             <button className="btn primary" disabled={!picked.size} onClick={apply}>Apply selected replies</button>
           </div>
         )}
         {ws.replies.length > 0 && <details><summary>Replies applied ({ws.replies.length})</summary>{ws.replies.map((r, i) => <blockquote key={i}>{r}</blockquote>)}</details>}
+        <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</p>
       </section>
     </div>
   );
