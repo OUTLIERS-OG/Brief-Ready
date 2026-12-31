@@ -1,10 +1,12 @@
 {
   "engine": "built-in rules and workspace reply heuristics",
-  "note": "Development cases were used while writing the rules. Held-out cases were written by the same author and are not independent. Regression cases reproduce known defects and are not an independent accuracy sample. Gemini has not been evaluated.",
+  "note": "Development cases were used while writing the rules. Held-out cases were written by the same author and are not independent. Regression cases reproduce known defects and are not an independent accuracy sample. Gemini has not been evaluated. Exact-output checks apply only where a case explicitly sets exact=true.",
   "development": {
-    "passed": 20,
-    "total": 20,
+    "passed": 21,
+    "total": 23,
     "wronglyConfirmed": 0,
+    "unexpectedClassifications": 2,
+    "invalidExpectations": 0,
     "rows": [
       {
         "id": 1,
@@ -21,7 +23,8 @@
             "deadline",
             "ordering_method"
           ],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
         }
       },
       {
@@ -38,7 +41,8 @@
           "unclear": [],
           "excluded": [
             "payment"
-          ]
+          ],
+          "conflicts": []
         }
       },
       {
@@ -51,7 +55,8 @@
           "unclear": [
             "blog"
           ],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
         }
       },
       {
@@ -65,7 +70,8 @@
             "mobile_app"
           ],
           "unclear": [],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
         }
       },
       {
@@ -79,7 +85,16 @@
             "features",
             "budget"
           ],
-          "excluded": []
+          "excluded": [],
+          "conflicts": [
+            {
+              "issue": "A low-cost constraint sits next to premium or enterprise features. Which takes priority?",
+              "evidence": [
+                "Make it affordable",
+                "but include premium enterprise features."
+              ]
+            }
+          ]
         }
       },
       {
@@ -94,7 +109,8 @@
             "audience"
           ],
           "unclear": [],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
         }
       },
       {
@@ -107,7 +123,8 @@
           "unclear": [
             "dashboard"
           ],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
         }
       },
       {
@@ -122,7 +139,8 @@
             "content"
           ],
           "unclear": [],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
         }
       },
       {
@@ -137,7 +155,8 @@
           "unclear": [
             "performance"
           ],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
         }
       },
       {
@@ -152,7 +171,8 @@
             "deadline"
           ],
           "unclear": [],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
         }
       },
       {
@@ -166,7 +186,8 @@
           "excluded": [
             "payment",
             "login"
-          ]
+          ],
+          "conflicts": []
         }
       },
       {
@@ -182,7 +203,8 @@
           "unclear": [
             "design"
           ],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
         }
       },
       {
@@ -195,7 +217,8 @@
           "unclear": [
             "chat"
           ],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
         }
       },
       {
@@ -211,7 +234,8 @@
           "unclear": [],
           "excluded": [
             "ordering"
-          ]
+          ],
+          "conflicts": []
         }
       },
       {
@@ -226,7 +250,8 @@
             "audience"
           ],
           "unclear": [],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
         }
       },
       {
@@ -244,7 +269,8 @@
           "unclear": [
             "security"
           ],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
         }
       },
       {
@@ -257,7 +283,8 @@
           "unclear": [
             "deadline"
           ],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
         }
       },
       {
@@ -273,7 +300,8 @@
           "unclear": [],
           "excluded": [
             "blog"
-          ]
+          ],
+          "conflicts": []
         }
       },
       {
@@ -288,7 +316,16 @@
           "unclear": [
             "reference"
           ],
-          "excluded": []
+          "excluded": [],
+          "conflicts": [
+            {
+              "issue": "The request asks to match an existing look and also to use a different one.",
+              "evidence": [
+                "Make it look like our existing website",
+                "but use a completely different visual style."
+              ]
+            }
+          ]
         }
       },
       {
@@ -304,7 +341,70 @@
           "unclear": [
             "ios"
           ],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
+        }
+      },
+      {
+        "id": 21,
+        "input": "Maybe add a blog someday. A website is required.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website"
+          ],
+          "unclear": [
+            "blog"
+          ],
+          "excluded": [],
+          "conflicts": []
+        }
+      },
+      {
+        "id": 22,
+        "input": "We need a website. Maybe by 20 May.",
+        "passed": false,
+        "problems": [
+          "expected website in confirmed",
+          "unexpected website in unclear"
+        ],
+        "got": {
+          "confirmed": [],
+          "unclear": [
+            "website",
+            "deadline"
+          ],
+          "excluded": [],
+          "conflicts": []
+        }
+      },
+      {
+        "id": 23,
+        "input": "No login is wanted, but staff need to sign in and see leave requests.",
+        "passed": false,
+        "problems": [
+          "expected login in unclear",
+          "wrongly excluded login",
+          "unexpected login in excluded"
+        ],
+        "got": {
+          "confirmed": [
+            "leave"
+          ],
+          "unclear": [],
+          "excluded": [
+            "login"
+          ],
+          "conflicts": [
+            {
+              "issue": "User login or registration is both requested and ruled out.",
+              "evidence": [
+                "but staff need to sign in and see leave requests.",
+                "No login is wanted"
+              ]
+            }
+          ]
         }
       }
     ]
@@ -313,6 +413,8 @@
     "passed": 8,
     "total": 8,
     "wronglyConfirmed": 0,
+    "unexpectedClassifications": 0,
+    "invalidExpectations": 0,
     "rows": [
       {
         "id": 101,
@@ -328,7 +430,8 @@
           "unclear": [],
           "excluded": [
             "mobile_app"
-          ]
+          ],
+          "conflicts": []
         }
       },
       {
@@ -343,7 +446,8 @@
             "deadline"
           ],
           "unclear": [],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
         }
       },
       {
@@ -359,7 +463,8 @@
             "chat",
             "ordering_method"
           ],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
         }
       },
       {
@@ -374,7 +479,8 @@
             "budget"
           ],
           "unclear": [],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
         }
       },
       {
@@ -387,6 +493,15 @@
           "unclear": [],
           "excluded": [
             "login"
+          ],
+          "conflicts": [
+            {
+              "issue": "No login is wanted, yet something depends on user accounts.",
+              "evidence": [
+                "The app should work without login",
+                "but each user must have their own account history."
+              ]
+            }
           ]
         }
       },
@@ -404,7 +519,8 @@
           ],
           "excluded": [
             "seo"
-          ]
+          ],
+          "conflicts": []
         }
       },
       {
@@ -418,7 +534,8 @@
             "budget",
             "reference"
           ],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
         }
       },
       {
@@ -433,31 +550,33 @@
             "whatsapp"
           ],
           "unclear": [],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
         }
       }
     ]
   },
   "classificationRegressions": {
-    "passed": 0,
+    "passed": 1,
     "total": 2,
-    "wronglyConfirmed": 1,
+    "wronglyConfirmed": 0,
+    "unexpectedClassifications": 0,
+    "invalidExpectations": 1,
     "rows": [
       {
         "id": "hedged-exact-date",
         "input": "Maybe by 20 January. Need a website.",
-        "passed": false,
-        "problems": [
-          "expected deadline in unclear",
-          "wrongly confirmed deadline"
-        ],
+        "passed": true,
+        "problems": [],
         "got": {
           "confirmed": [
-            "website",
+            "website"
+          ],
+          "unclear": [
             "deadline"
           ],
-          "unclear": [],
-          "excluded": []
+          "excluded": [],
+          "conflicts": []
         }
       },
       {
@@ -465,22 +584,23 @@
         "input": "Need a website. Something like Shopify.",
         "passed": false,
         "problems": [
-          "expected website in confirmed",
-          "wrongly unclear website"
+          "invalid expectations: website is listed in both confirmed and notConfirmed"
         ],
         "got": {
-          "confirmed": [],
-          "unclear": [
-            "reference",
+          "confirmed": [
             "website"
           ],
-          "excluded": []
+          "unclear": [
+            "reference"
+          ],
+          "excluded": [],
+          "conflicts": []
         }
       }
     ]
   },
   "replyRegressions": {
-    "passed": 0,
+    "passed": 3,
     "total": 4,
     "rows": [
       {
@@ -488,12 +608,10 @@
         "request": "Need a website for our shop.",
         "reply": "No deadline yet.",
         "rationale": "A missing deadline has not been agreed just because the client says no date is set yet.",
-        "passed": false,
-        "problems": [
-          "expected deadline not to be confirmed"
-        ],
+        "passed": true,
+        "problems": [],
         "got": {
-          "deadline": "confirmed"
+          "deadline": "unclear"
         }
       },
       {
@@ -501,12 +619,10 @@
         "request": "Need a website for our shop.",
         "reply": "No budget set yet.",
         "rationale": "An undecided budget must not be recorded as a confirmed budget.",
-        "passed": false,
-        "problems": [
-          "expected budget not to be confirmed"
-        ],
+        "passed": true,
+        "problems": [],
         "got": {
-          "budget": "confirmed"
+          "budget": "unclear"
         }
       },
       {
@@ -514,12 +630,10 @@
         "request": "Need a website for our shop.",
         "reply": "No content available yet.",
         "rationale": "Unavailable content is unresolved, not a confirmed content decision.",
-        "passed": false,
-        "problems": [
-          "expected content not to be confirmed"
-        ],
+        "passed": true,
+        "problems": [],
         "got": {
-          "content": "confirmed"
+          "content": "unclear"
         }
       },
       {
