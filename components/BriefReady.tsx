@@ -41,6 +41,7 @@ export default function BriefReady({ offline = false }: { offline?: boolean }) {
   const [step, setStep] = useState(0);
   const requestGate = useRef(new AnalysisRequestGate());
   const [loading, setLoading] = useState(false);
+  const [analysisAnnouncement, setAnalysisAnnouncement] = useState('');
   const [message, setMessage] = useState('');
   const [toast, setToast] = useState('');
   const [active, setActive] = useState<string | null>(null);
@@ -72,13 +73,13 @@ export default function BriefReady({ offline = false }: { offline?: boolean }) {
     if (generation === null) return;
     if (request.trim().length < 12 || request.trim().length > 6000) { gate.finish(generation); return; }
     if (ws && !window.confirm('Analyzing again replaces the current brief and your edits. Continue?')) { gate.finish(generation); return; }
-    setLoading(true); setMessage('');
+    setLoading(true); setAnalysisAnnouncement('Reading the request…'); setMessage('');
     try {
       const body = await submitAnalysis(request);
       if (!gate.isCurrent(generation)) return;
-      setWs(createWorkspace(body.data, body.mode)); setStep(1); setMessage(body.notice || '');
+      setWs(createWorkspace(body.data, body.mode)); setStep(1); setMessage(body.notice || ''); setAnalysisAnnouncement('Analysis complete.');
     } catch (e) {
-      if (gate.isCurrent(generation)) setMessage(e instanceof Error && e.message ? e.message : 'Could not reach the server. Your text is still here, so try again.');
+      if (gate.isCurrent(generation)) { setMessage(e instanceof Error && e.message ? e.message : 'Could not reach the server. Your text is still here, so try again.'); setAnalysisAnnouncement(''); }
     } finally {
       if (gate.finish(generation)) setLoading(false);
     }
@@ -91,7 +92,7 @@ export default function BriefReady({ offline = false }: { offline?: boolean }) {
     if (ws && !window.confirm('Start over? This removes the saved brief from this browser.')) return;
     requestGate.current.cancel();
     setLoading(false);
-    setWs(null); setRequest(''); setStep(0); setMessage('');
+    setWs(null); setRequest(''); setStep(0); setMessage(''); setAnalysisAnnouncement('');
   }
   const open = ws?.items.filter(i => i.status === 'unclear' || i.status === 'missing').length ?? 0;
   const counts = ws ? ['confirmed', 'unclear', 'missing', 'excluded'].map(status => ws.items.filter(i => i.status === status).length) : [];
@@ -111,10 +112,10 @@ export default function BriefReady({ offline = false }: { offline?: boolean }) {
       <div className="eyebrow"><Sparkles size={14}/> LESS GUESSING. BETTER BRIEFS.</div>
       <h1>Make the fuzzy parts <em>visible.</em></h1>
       <p className="lead">Turn a client message into a clear, evidence-led project brief. See what’s agreed, what needs a conversation, and what’s still missing.</p>
-      <div className="start-card"><div className="form-heading"><div><label htmlFor="request">Paste the client’s message</label><p>Use their exact words so every finding has context.</p></div><span className="private-tag"><ShieldCheck size={14}/> Private by default</span></div>
+      <div className="start-card" aria-busy={loading}><div className="form-heading"><div><label htmlFor="request">Paste the client’s message</label><p>Use their exact words so every finding has context.</p></div><span className="private-tag"><ShieldCheck size={14}/> Private by default</span></div>
         <textarea id="request" className="field big" rows={7} maxLength={6000} value={request} aria-describedby="request-help" onChange={e => setRequest(e.target.value)} onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') void analyze(); }} placeholder="Paste the chat message or email exactly as they wrote it…" />
         <div className="row wrap between request-meta"><div className="row wrap example-list"><span className="hint" id="request-help">Try an example · Press Ctrl/⌘ + Enter to analyze</span>{EXAMPLES.map(([name, text]) => <button className="chip" key={name} onClick={() => { setRequest(text); setMessage(''); }}>{name}</button>)}</div><span className={`char-count${request.length >= 5700 ? ' near-limit' : ''}`} aria-live="polite">{request.length.toLocaleString()} <span>/ 6,000</span></span></div>
-        <button className="btn primary wide analyze-btn" disabled={loading || request.trim().length < 12 || request.trim().length > 6000} onClick={() => void analyze()}>{loading ? <><span className="spinner"/> Reading the request…</> : <>Analyze request <ArrowRight size={17}/></>}</button>
+        <button className="btn primary wide analyze-btn" disabled={loading || request.trim().length < 12 || request.trim().length > 6000} onClick={() => void analyze()}>{loading ? <><span className="spinner" aria-hidden="true"/> Reading the request…</> : <>Analyze request <ArrowRight size={17}/></>}</button>
         {message && <p className="notice" role="alert">{message}</p>}
       </div>
       <div className="privacy-note"><ShieldCheck size={17}/><p><strong>Your work stays in this browser.</strong> No account needed. {offline ? 'This offline copy analyses text on your device and sends nothing anywhere.' : 'If AI analysis is enabled by the site owner, the text is sent to Google Gemini. Leave out confidential details.'}</p></div>
@@ -122,7 +123,7 @@ export default function BriefReady({ offline = false }: { offline?: boolean }) {
     </section></main> : <main className="work">
       <aside className="source-rail"><div className="rail-title"><div><span className="section-kicker">SOURCE MESSAGE</span><h2>Their words</h2></div><span className="source-count">{ws.analysis.originalRequest.length} chars</span></div>
         <Marked text={ws.analysis.originalRequest} items={ws.items} active={active} onPick={setActive}/>
-        <div className="rail-legend"><span className="hl-confirmed">Confirmed</span><span className="hl-unclear">Unclear</span><span className="hl-excluded">Excluded</span></div>
+        <div className="rail-legend" role="group" aria-label="Source highlight legend"><span className="hl-confirmed">Confirmed</span><span className="hl-unclear">Unclear</span><span className="hl-missing">Missing</span><span className="hl-excluded">Excluded</span></div>
         <div className="source-summary"><div className="summary-head"><strong>Status at a glance</strong><span>{ws.items.length} points</span></div><div className="summary-grid">{['Confirmed','Unclear','Missing','Excluded'].map((label,i)=><div key={label}><i className={`dot ${['confirmed-dot','unclear-dot','missing-dot','excluded-dot'][i]}`}/><strong>{counts[i]}</strong><span>{label}</span></div>)}</div></div>
         <p className="tally">{open === 0 ? 'No open points left.' : `${open} ${open === 1 ? 'point is' : 'points are'} still open.`}</p>
         <p className="analysis-note">{ws.mode === 'gemini' ? 'AI-assisted analysis. Quotes checked against the request.' : 'Built-in rules analysis. Review each point; unfamiliar wording can be missed.'}</p>
@@ -133,6 +134,6 @@ export default function BriefReady({ offline = false }: { offline?: boolean }) {
         {step<3 && <button className="btn primary next" onClick={()=>setStep(step+1)}>{step===1?'Clarify open points':'Build the brief'} <ArrowRight size={17}/></button>}
       </section>
     </main>}
-    <footer>BriefReady by {TEAM}<span> · </span>Review every point before you share a brief.</footer><div className="toast" role="status">{toast}</div>
+    <span role="status" aria-live="polite" aria-atomic="true" style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', border: 0 }}>{analysisAnnouncement}</span><footer>BriefReady by {TEAM}<span> · </span>Review every point before you share a brief.</footer><div className="toast" role="status">{toast}</div>
   </div>;
 }

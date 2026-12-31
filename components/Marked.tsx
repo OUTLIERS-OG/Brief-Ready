@@ -29,7 +29,8 @@ export default function Marked({ text, items, active, onPick }: { text: string; 
         if (!here.length) return <span key={start}>{part}</span>;
         const status = RANK.find(r => here.some(i => i.status === r))!;
         const lit = active !== null && here.some(i => i.quote === active);
-        return <button type="button" key={start} className={`hl hl-${status}${lit ? ' lit' : ''}`} onClick={() => onPick(here[0].quote!)} title={here.map(i => i.label).join(', ')}>{part}</button>;
+        const labels = here.map(i => i.label).join(', ');
+        return <button type="button" key={start} className={`hl hl-${status}${lit ? ' lit' : ''}`} onClick={() => onPick(here[0].quote!)} aria-label={`Evidence for ${labels}: “${part.trim()}”`} title={labels}>{part}</button>;
       })}
     </p>
   );
