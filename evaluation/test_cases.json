@@ -18,5 +18,8 @@
  {"id":17,"input":"Launch as soon as possible, ideally before the festival.","expected":"Deadline is vague; festival/date should be clarified."},
  {"id":18,"input":"We need a landing page with a newsletter signup. No blog.","expected":"Landing page and signup are confirmed; blog is explicitly excluded."},
  {"id":19,"input":"Make it look like our existing website, but use a completely different visual style.","expected":"Potential design conflict is flagged rather than resolved."},
- {"id":20,"input":"Build an Android app for delivery tracking. iOS may come later.","expected":"Android app and delivery tracking are confirmed; iOS is tentative."}
+ {"id":20,"input":"Build an Android app for delivery tracking. iOS may come later.","expected":"Android app and delivery tracking are confirmed; iOS is tentative."},
+ {"id":21,"input":"Maybe add a blog someday. A website is required.","expected":"The hedge applies to the blog only; the separately stated website remains confirmed."},
+ {"id":22,"input":"We need a website. Maybe by 20 May.","expected":"The explicit website remains confirmed; the tentative exact date is unclear and not confirmed."},
+ {"id":23,"input":"No login is wanted, but staff need to sign in and see leave requests.","expected":"The conflicting login statements must be flagged; login remains unresolved rather than excluded, while leave requests are explicit."}
 ]
