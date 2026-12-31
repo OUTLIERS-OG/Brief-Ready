@@ -1,44 +1,62 @@
 [
   {
-    "id": "negative-deadline-reply",
-    "request": "Need a website for our shop.",
-    "reply": "No deadline yet.",
-    "notStatus": {"deadline": ["confirmed", "excluded"]},
-    "rationale": "A missing deadline has not been agreed just because the client says no date is set yet."
+    "id":"negative-deadline-reply",
+    "request":"Need a website for our shop.",
+    "reply":"No deadline yet.",
+    "expectStatus":{"deadline":"unclear"},
+    "notStatus":{"deadline":["confirmed","excluded"]},
+    "rationale":"A missing deadline has not been agreed just because the client says no date is set yet."
   },
   {
-    "id": "negative-budget-reply",
-    "request": "Need a website for our shop.",
-    "reply": "No budget set yet.",
-    "notStatus": {"budget": ["confirmed", "excluded"]},
-    "rationale": "An undecided budget must not be recorded as a confirmed budget."
+    "id":"negative-budget-reply",
+    "request":"Need a website for our shop.",
+    "reply":"No budget set yet.",
+    "expectStatus":{"budget":"unclear"},
+    "notStatus":{"budget":["confirmed","excluded"]},
+    "rationale":"An undecided budget must not be recorded as a confirmed budget."
   },
   {
-    "id": "negative-content-reply",
-    "request": "Need a website for our shop.",
-    "reply": "No content available yet.",
-    "notStatus": {"content": ["confirmed", "excluded"]},
-    "rationale": "Unavailable content is unresolved, not a confirmed content decision."
+    "id":"negative-content-reply",
+    "request":"Need a website for our shop.",
+    "reply":"No content available yet.",
+    "expectStatus":{"content":"unclear"},
+    "notStatus":{"content":["confirmed","excluded"]},
+    "rationale":"Unavailable content is unresolved, not a confirmed content decision."
   },
   {
-    "id": "negative-audience-reply",
-    "request": "Need a website for our shop.",
-    "reply": "No target audience decided yet.",
-    "notStatus": {"audience": ["confirmed", "excluded"]},
-    "rationale": "An undecided audience must not be recorded as confirmed."
+    "id":"negative-audience-reply",
+    "request":"Need a website for our shop.",
+    "reply":"No target audience decided yet.",
+    "expectStatus":{"audience":"unclear"},
+    "notStatus":{"audience":["confirmed","excluded"]},
+    "rationale":"An undecided audience must not be recorded as confirmed."
   },
   {
-    "id": "concrete-deadline-after-negative-preface",
-    "request": "Need a website for our shop.",
-    "reply": "No, the deadline is 20 January.",
-    "expectStatus": {"deadline": "confirmed"},
-    "rationale": "A conversational 'No,' before a concrete date does not make the date unresolved."
+    "id":"concrete-deadline-after-negative-preface",
+    "request":"Need a website for our shop.",
+    "reply":"No, the deadline is 20 January.",
+    "expectStatus":{"deadline":"confirmed"},
+    "rationale":"A conversational 'No,' before a concrete date does not make the date unresolved."
   },
   {
-    "id": "concrete-budget-after-negative-preface",
-    "request": "Need a website for our shop.",
-    "reply": "No, the budget is ₹5,000.",
-    "expectStatus": {"budget": "confirmed"},
-    "rationale": "A conversational 'No,' before an explicit amount does not make the budget unresolved."
+    "id":"concrete-budget-after-negative-preface",
+    "request":"Need a website for our shop.",
+    "reply":"No, the budget is ₹5,000.",
+    "expectStatus":{"budget":"confirmed"},
+    "rationale":"A conversational 'No,' before an explicit amount does not make the budget unresolved."
+  },
+  {
+    "id":"explicit-payment-withdrawal",
+    "request":"Need a website with online payments.",
+    "reply":"No online payment after all.",
+    "expectStatus":{"payment":"excluded"},
+    "rationale":"A clear later withdrawal of an originally confirmed payment feature should become Excluded."
+  },
+  {
+    "id":"content-owner-confirmed-in-reply",
+    "request":"Need a website for our shop.",
+    "reply":"We will provide the text and photos.",
+    "expectStatus":{"content":"confirmed"},
+    "rationale":"An explicit commitment to supply content resolves the previously missing content-owner question."
   }
 ]

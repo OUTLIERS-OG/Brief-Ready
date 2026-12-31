@@ -1,12 +1,122 @@
 {
   "engine": "built-in rules and workspace reply heuristics",
-  "note": "Development cases were used while writing the rules. Held-out cases were written by the same author and are not independent. Regression cases reproduce known defects and are not an independent accuracy sample. Gemini has not been evaluated. Exact-output checks apply only where a case explicitly sets exact=true.",
+  "note": "This evaluates deterministic fallback rules and workspace reply heuristics, not Gemini or the integrated API. State precision/recall/F1 use only exhaustive exact:true labels; conflict metrics use explicit conflict:true/notConflict:true annotations; quote, question, and deliverable metrics use only exact annotations. Development, same-author held-out, and targeted regression sets are reported separately. No combined accuracy estimate is reported.",
   "development": {
-    "passed": 21,
-    "total": 23,
+    "passed": 25,
+    "total": 27,
     "wronglyConfirmed": 0,
     "unexpectedClassifications": 2,
     "invalidExpectations": 0,
+    "metrics": {
+      "classificationByState": {
+        "completeCases": 5,
+        "scope": "slot-state labels from exact:true cases only; no aggregate accuracy",
+        "byState": {
+          "confirmed": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1,
+            "recall": 0.8571428571428571,
+            "f1": 0.923076923076923,
+            "predictedPositive": 6,
+            "goldPositive": 7
+          },
+          "unclear": {
+            "tp": 3,
+            "fp": 1,
+            "fn": 1,
+            "precision": 0.75,
+            "recall": 0.75,
+            "f1": 0.75,
+            "predictedPositive": 4,
+            "goldPositive": 4
+          },
+          "missing": {
+            "tp": 29,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "predictedPositive": 29,
+            "goldPositive": 29
+          },
+          "excluded": {
+            "tp": 1,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.5,
+            "recall": 1,
+            "f1": 0.6666666666666666,
+            "predictedPositive": 2,
+            "goldPositive": 1
+          }
+        }
+      },
+      "conflicts": {
+        "labelledCases": 27,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "tn": 24,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "predictedPositive": 3,
+        "goldPositive": 3,
+        "scope": "only cases with explicit conflict:true or notConflict:true labels"
+      },
+      "evidence": {
+        "labelledCases": 4,
+        "tp": 10,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "predictedPositive": 10,
+        "goldPositive": 10,
+        "scope": "exact (slot, quote) anchors from exactEvidence:true cases only"
+      },
+      "conflictEvidence": {
+        "labelledCases": 5,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "predictedPositive": 1,
+        "goldPositive": 1,
+        "scope": "exact conflict evidence groups from exactConflictEvidence:true cases only"
+      },
+      "questions": {
+        "labelledCases": 5,
+        "tp": 25,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "predictedPositive": 25,
+        "goldPositive": 25,
+        "scope": "question relatedRequirement slots from exactQuestions:true cases only"
+      },
+      "deliverables": {
+        "labelledCases": 5,
+        "tp": 6,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1,
+        "recall": 0.8571428571428571,
+        "f1": 0.923076923076923,
+        "predictedPositive": 6,
+        "goldPositive": 7,
+        "scope": "deliverable strings from exactDeliverables:true cases only"
+      },
+      "evidenceIntegrityFailures": 0
+    },
     "rows": [
       {
         "id": 1,
@@ -23,8 +133,87 @@
             "deadline",
             "ordering_method"
           ],
+          "missing": [
+            "budget",
+            "content",
+            "audience",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "Need a modern website for my bakery quickly."
+            },
+            {
+              "slot": "ordering",
+              "quote": "People should be able to order."
+            },
+            {
+              "slot": "design",
+              "quote": "Need a modern website for my bakery quickly."
+            },
+            {
+              "slot": "deadline",
+              "quote": "Need a modern website for my bakery quickly."
+            },
+            {
+              "slot": "ordering_method",
+              "quote": "People should be able to order."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "ordering_method",
+              "question": "How should customers place an order?",
+              "options": [
+                "WhatsApp or enquiry button",
+                "Cart with online payment",
+                "Something else",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website",
+            "Customer ordering"
+          ]
         }
       },
       {
@@ -39,10 +228,85 @@
             "audience"
           ],
           "unclear": [],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "design",
+            "completion"
+          ],
           "excluded": [
             "payment"
           ],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "contact",
+              "quote": "Customers should send an enquiry on WhatsApp."
+            },
+            {
+              "slot": "whatsapp",
+              "quote": "Customers should send an enquiry on WhatsApp."
+            },
+            {
+              "slot": "audience",
+              "quote": "Customers should send an enquiry on WhatsApp."
+            },
+            {
+              "slot": "payment",
+              "quote": "No online payments required."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "completion",
+              "question": "How will we both know the work is finished?",
+              "options": [
+                "Agreed pages and features work on the live site",
+                "Client signs off a review",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Contact or enquiry form",
+            "WhatsApp contact"
+          ]
         }
       },
       {
@@ -55,8 +319,70 @@
           "unclear": [
             "blog"
           ],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "blog",
+              "quote": "Maybe add a blog later if we have time."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": []
         }
       },
       {
@@ -70,8 +396,77 @@
             "mobile_app"
           ],
           "unclear": [],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "I need a mobile app and a website for the same service."
+            },
+            {
+              "slot": "mobile_app",
+              "quote": "I need a mobile app and a website for the same service."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website",
+            "Mobile app"
+          ]
         }
       },
       {
@@ -85,6 +480,13 @@
             "features",
             "budget"
           ],
+          "missing": [
+            "deadline",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [],
           "conflicts": [
             {
@@ -94,7 +496,65 @@
                 "but include premium enterprise features."
               ]
             }
-          ]
+          ],
+          "evidence": [
+            {
+              "slot": "features",
+              "quote": "but include premium enterprise features."
+            },
+            {
+              "slot": "budget",
+              "quote": "Make it affordable"
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": []
         }
       },
       {
@@ -109,8 +569,79 @@
             "audience"
           ],
           "unclear": [],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "Build a booking website for a small clinic."
+            },
+            {
+              "slot": "booking",
+              "quote": "Build a booking website for a small clinic."
+            },
+            {
+              "slot": "audience",
+              "quote": "Patients should request appointments."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "completion",
+              "question": "How will we both know the work is finished?",
+              "options": [
+                "Agreed pages and features work on the live site",
+                "Client signs off a review",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website",
+            "Booking or appointments"
+          ]
         }
       },
       {
@@ -123,8 +654,70 @@
           "unclear": [
             "dashboard"
           ],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "dashboard",
+              "quote": "We might need an admin dashboard in phase two."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": []
         }
       },
       {
@@ -139,8 +732,80 @@
             "content"
           ],
           "unclear": [],
+          "missing": [
+            "deadline",
+            "budget",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "Create a portfolio website with a contact form."
+            },
+            {
+              "slot": "contact",
+              "quote": "Create a portfolio website with a contact form."
+            },
+            {
+              "slot": "content",
+              "quote": "I will provide the text and photos."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "completion",
+              "question": "How will we both know the work is finished?",
+              "options": [
+                "Agreed pages and features work on the live site",
+                "Client signs off a review",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website",
+            "Contact or enquiry form"
+          ]
         }
       },
       {
@@ -155,8 +820,76 @@
           "unclear": [
             "performance"
           ],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "Make the website fast."
+            },
+            {
+              "slot": "performance",
+              "quote": "Make the website fast."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website"
+          ]
         }
       },
       {
@@ -171,8 +904,81 @@
             "deadline"
           ],
           "unclear": [],
+          "missing": [
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "We need a website by 15 March with Hindi and English content."
+            },
+            {
+              "slot": "languages",
+              "quote": "We need a website by 15 March with Hindi and English content."
+            },
+            {
+              "slot": "deadline",
+              "quote": "We need a website by 15 March with Hindi and English content."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "completion",
+              "question": "How will we both know the work is finished?",
+              "options": [
+                "Agreed pages and features work on the live site",
+                "Client signs off a review",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website",
+            "Multiple languages"
+          ]
         }
       },
       {
@@ -183,11 +989,77 @@
         "got": {
           "confirmed": [],
           "unclear": [],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [
             "payment",
             "login"
           ],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "payment",
+              "quote": "Do not include user registration or payment features."
+            },
+            {
+              "slot": "login",
+              "quote": "Do not include user registration or payment features."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": []
         }
       },
       {
@@ -203,8 +1075,80 @@
           "unclear": [
             "design"
           ],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "A simple website for our coaching classes with student enquiry form."
+            },
+            {
+              "slot": "contact",
+              "quote": "A simple website for our coaching classes with student enquiry form."
+            },
+            {
+              "slot": "design",
+              "quote": "A simple website for our coaching classes with student enquiry form."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website",
+            "Contact or enquiry form"
+          ]
         }
       },
       {
@@ -217,8 +1161,70 @@
           "unclear": [
             "chat"
           ],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "chat",
+              "quote": "Could you add live chat?"
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": []
         }
       },
       {
@@ -232,10 +1238,80 @@
             "audience"
           ],
           "unclear": [],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "design",
+            "completion"
+          ],
           "excluded": [
             "ordering"
           ],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "catalogue",
+              "quote": "We want a product catalogue"
+            },
+            {
+              "slot": "audience",
+              "quote": "but customers should not buy online."
+            },
+            {
+              "slot": "ordering",
+              "quote": "but customers should not buy online."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "completion",
+              "question": "How will we both know the work is finished?",
+              "options": [
+                "Agreed pages and features work on the live site",
+                "Client signs off a review",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Product catalogue"
+          ]
         }
       },
       {
@@ -250,8 +1326,79 @@
             "audience"
           ],
           "unclear": [],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "dashboard",
+              "quote": "Create a dashboard for sales managers to view monthly revenue reports."
+            },
+            {
+              "slot": "reports",
+              "quote": "Create a dashboard for sales managers to view monthly revenue reports."
+            },
+            {
+              "slot": "audience",
+              "quote": "Create a dashboard for sales managers to view monthly revenue reports."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "completion",
+              "question": "How will we both know the work is finished?",
+              "options": [
+                "Agreed pages and features work on the live site",
+                "Client signs off a review",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Dashboard or admin panel",
+            "Reports"
+          ]
         }
       },
       {
@@ -269,8 +1416,88 @@
           "unclear": [
             "security"
           ],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "portal",
+              "quote": "Need a secure portal for employees."
+            },
+            {
+              "slot": "login",
+              "quote": "It should support login and leave requests."
+            },
+            {
+              "slot": "leave",
+              "quote": "It should support login and leave requests."
+            },
+            {
+              "slot": "audience",
+              "quote": "Need a secure portal for employees."
+            },
+            {
+              "slot": "security",
+              "quote": "Need a secure portal for employees."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "completion",
+              "question": "How will we both know the work is finished?",
+              "options": [
+                "Agreed pages and features work on the live site",
+                "Client signs off a review",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Portal",
+            "User login or registration",
+            "Leave requests"
+          ]
         }
       },
       {
@@ -283,8 +1510,69 @@
           "unclear": [
             "deadline"
           ],
+          "missing": [
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "deadline",
+              "quote": "Launch as soon as possible, ideally before the festival."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": []
         }
       },
       {
@@ -298,10 +1586,83 @@
             "newsletter"
           ],
           "unclear": [],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [
             "blog"
           ],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "We need a landing page with a newsletter signup."
+            },
+            {
+              "slot": "newsletter",
+              "quote": "We need a landing page with a newsletter signup."
+            },
+            {
+              "slot": "blog",
+              "quote": "No blog."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website",
+            "Newsletter signup"
+          ]
         }
       },
       {
@@ -316,6 +1677,14 @@
           "unclear": [
             "reference"
           ],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [],
           "conflicts": [
             {
@@ -325,6 +1694,67 @@
                 "but use a completely different visual style."
               ]
             }
+          ],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "Make it look like our existing website"
+            },
+            {
+              "slot": "reference",
+              "quote": "Make it look like our existing website"
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "reference",
+              "question": "Which parts of that reference should this project take inspiration from?",
+              "options": [
+                "Visual style",
+                "Product catalogue",
+                "Ordering flow",
+                "Something else",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website"
           ]
         }
       },
@@ -341,8 +1771,81 @@
           "unclear": [
             "ios"
           ],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "mobile_app",
+              "quote": "Build an Android app for delivery tracking."
+            },
+            {
+              "slot": "tracking",
+              "quote": "Build an Android app for delivery tracking."
+            },
+            {
+              "slot": "ios",
+              "quote": "iOS may come later."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Mobile app",
+            "Delivery or order tracking"
+          ]
         }
       },
       {
@@ -357,8 +1860,76 @@
           "unclear": [
             "blog"
           ],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "A website is required."
+            },
+            {
+              "slot": "blog",
+              "quote": "Maybe add a blog someday."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website"
+          ]
         }
       },
       {
@@ -367,7 +1938,9 @@
         "passed": false,
         "problems": [
           "expected website in confirmed",
-          "unexpected website in unclear"
+          "wrongly classified website as unclear",
+          "unexpected website in unclear",
+          "deliverables differ from expected labels"
         ],
         "got": {
           "confirmed": [],
@@ -375,8 +1948,73 @@
             "website",
             "deadline"
           ],
+          "missing": [
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "We need a website."
+            },
+            {
+              "slot": "deadline",
+              "quote": "Maybe by 20 May."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": []
         }
       },
       {
@@ -385,7 +2023,7 @@
         "passed": false,
         "problems": [
           "expected login in unclear",
-          "wrongly excluded login",
+          "wrongly classified login as excluded",
           "unexpected login in excluded"
         ],
         "got": {
@@ -393,6 +2031,14 @@
             "leave"
           ],
           "unclear": [],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [
             "login"
           ],
@@ -404,6 +2050,418 @@
                 "No login is wanted"
               ]
             }
+          ],
+          "evidence": [
+            {
+              "slot": "leave",
+              "quote": "but staff need to sign in and see leave requests."
+            },
+            {
+              "slot": "login",
+              "quote": "No login is wanted"
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Leave requests"
+          ]
+        }
+      },
+      {
+        "id": 24,
+        "input": "We might add a newsletter later; today we need a site with a contact form.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website",
+            "contact"
+          ],
+          "unclear": [
+            "newsletter"
+          ],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
+          "excluded": [],
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "today we need a site with a contact form."
+            },
+            {
+              "slot": "contact",
+              "quote": "today we need a site with a contact form."
+            },
+            {
+              "slot": "newsletter",
+              "quote": "We might add a newsletter later"
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website",
+            "Contact or enquiry form"
+          ]
+        }
+      },
+      {
+        "id": 25,
+        "input": "No website is needed. We need a mobile app for delivery tracking.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "mobile_app",
+            "tracking"
+          ],
+          "unclear": [],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
+          "excluded": [
+            "website"
+          ],
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "mobile_app",
+              "quote": "We need a mobile app for delivery tracking."
+            },
+            {
+              "slot": "tracking",
+              "quote": "We need a mobile app for delivery tracking."
+            },
+            {
+              "slot": "website",
+              "quote": "No website is needed."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Mobile app",
+            "Delivery or order tracking"
+          ]
+        }
+      },
+      {
+        "id": 26,
+        "input": "No online payment is needed; customers can still order by WhatsApp.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "ordering",
+            "whatsapp",
+            "audience"
+          ],
+          "unclear": [],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "design",
+            "completion"
+          ],
+          "excluded": [
+            "payment"
+          ],
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "ordering",
+              "quote": "customers can still order by WhatsApp."
+            },
+            {
+              "slot": "whatsapp",
+              "quote": "customers can still order by WhatsApp."
+            },
+            {
+              "slot": "audience",
+              "quote": "customers can still order by WhatsApp."
+            },
+            {
+              "slot": "payment",
+              "quote": "No online payment is needed"
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "completion",
+              "question": "How will we both know the work is finished?",
+              "options": [
+                "Agreed pages and features work on the live site",
+                "Client signs off a review",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Customer ordering",
+            "WhatsApp contact"
+          ]
+        }
+      },
+      {
+        "id": 27,
+        "input": "The budget is ₹25,000, and the website should be ready by 30 June.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website",
+            "deadline",
+            "budget"
+          ],
+          "unclear": [],
+          "missing": [
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
+          "excluded": [],
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "The budget is ₹25,000, and the website should be ready by 30 June."
+            },
+            {
+              "slot": "deadline",
+              "quote": "The budget is ₹25,000, and the website should be ready by 30 June."
+            },
+            {
+              "slot": "budget",
+              "quote": "The budget is ₹25,000, and the website should be ready by 30 June."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "completion",
+              "question": "How will we both know the work is finished?",
+              "options": [
+                "Agreed pages and features work on the live site",
+                "Client signs off a review",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website"
           ]
         }
       }
@@ -415,6 +2473,116 @@
     "wronglyConfirmed": 0,
     "unexpectedClassifications": 0,
     "invalidExpectations": 0,
+    "metrics": {
+      "classificationByState": {
+        "completeCases": 0,
+        "scope": "slot-state labels from exact:true cases only; no aggregate accuracy",
+        "byState": {
+          "confirmed": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "predictedPositive": 0,
+            "goldPositive": 0
+          },
+          "unclear": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "predictedPositive": 0,
+            "goldPositive": 0
+          },
+          "missing": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "predictedPositive": 0,
+            "goldPositive": 0
+          },
+          "excluded": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "predictedPositive": 0,
+            "goldPositive": 0
+          }
+        }
+      },
+      "conflicts": {
+        "labelledCases": 8,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "tn": 7,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "predictedPositive": 1,
+        "goldPositive": 1,
+        "scope": "only cases with explicit conflict:true or notConflict:true labels"
+      },
+      "evidence": {
+        "labelledCases": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "predictedPositive": 0,
+        "goldPositive": 0,
+        "scope": "exact (slot, quote) anchors from exactEvidence:true cases only"
+      },
+      "conflictEvidence": {
+        "labelledCases": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "predictedPositive": 0,
+        "goldPositive": 0,
+        "scope": "exact conflict evidence groups from exactConflictEvidence:true cases only"
+      },
+      "questions": {
+        "labelledCases": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "predictedPositive": 0,
+        "goldPositive": 0,
+        "scope": "question relatedRequirement slots from exactQuestions:true cases only"
+      },
+      "deliverables": {
+        "labelledCases": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "predictedPositive": 0,
+        "goldPositive": 0,
+        "scope": "deliverable strings from exactDeliverables:true cases only"
+      },
+      "evidenceIntegrityFailures": 0
+    },
     "rows": [
       {
         "id": 101,
@@ -428,10 +2596,85 @@
             "audience"
           ],
           "unclear": [],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "design",
+            "completion"
+          ],
           "excluded": [
             "mobile_app"
           ],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "We run a yoga studio and want a site where members can book classes."
+            },
+            {
+              "slot": "booking",
+              "quote": "We run a yoga studio and want a site where members can book classes."
+            },
+            {
+              "slot": "audience",
+              "quote": "We run a yoga studio and want a site where members can book classes."
+            },
+            {
+              "slot": "mobile_app",
+              "quote": "No mobile app for now."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "completion",
+              "question": "How will we both know the work is finished?",
+              "options": [
+                "Agreed pages and features work on the live site",
+                "Client signs off a review",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website",
+            "Booking or appointments"
+          ]
         }
       },
       {
@@ -446,8 +2689,81 @@
             "deadline"
           ],
           "unclear": [],
+          "missing": [
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "Please design a logo and a one page website for our NGO before 5 June."
+            },
+            {
+              "slot": "logo",
+              "quote": "Please design a logo and a one page website for our NGO before 5 June."
+            },
+            {
+              "slot": "deadline",
+              "quote": "Please design a logo and a one page website for our NGO before 5 June."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "completion",
+              "question": "How will we both know the work is finished?",
+              "options": [
+                "Agreed pages and features work on the live site",
+                "Client signs off a review",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website",
+            "Logo design"
+          ]
         }
       },
       {
@@ -463,8 +2779,80 @@
             "chat",
             "ordering_method"
           ],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "ordering",
+              "quote": "Right now we just need an online store for handmade candles."
+            },
+            {
+              "slot": "chat",
+              "quote": "Perhaps a chatbot someday."
+            },
+            {
+              "slot": "ordering_method",
+              "quote": "Right now we just need an online store for handmade candles."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "ordering_method",
+              "question": "How should customers place an order?",
+              "options": [
+                "WhatsApp or enquiry button",
+                "Cart with online payment",
+                "Something else",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Customer ordering"
+          ]
         }
       },
       {
@@ -479,8 +2867,81 @@
             "budget"
           ],
           "unclear": [],
+          "missing": [
+            "deadline",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "We need a school website with a photo gallery."
+            },
+            {
+              "slot": "gallery",
+              "quote": "We need a school website with a photo gallery."
+            },
+            {
+              "slot": "budget",
+              "quote": "Our budget is Rs 40,000."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "completion",
+              "question": "How will we both know the work is finished?",
+              "options": [
+                "Agreed pages and features work on the live site",
+                "Client signs off a review",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website",
+            "Photo gallery"
+          ]
         }
       },
       {
@@ -491,6 +2952,14 @@
         "got": {
           "confirmed": [],
           "unclear": [],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [
             "login"
           ],
@@ -502,7 +2971,61 @@
                 "but each user must have their own account history."
               ]
             }
-          ]
+          ],
+          "evidence": [
+            {
+              "slot": "login",
+              "quote": "The app should work without login"
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": []
         }
       },
       {
@@ -517,10 +3040,81 @@
           "unclear": [
             "design"
           ],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "completion"
+          ],
           "excluded": [
             "seo"
           ],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "Just a simple landing page for my new cafe."
+            },
+            {
+              "slot": "design",
+              "quote": "Just a simple landing page for my new cafe."
+            },
+            {
+              "slot": "seo",
+              "quote": "I don't need SEO."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website"
+          ]
         }
       },
       {
@@ -534,8 +3128,74 @@
             "budget",
             "reference"
           ],
+          "missing": [
+            "deadline",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "budget",
+              "quote": "but cheaper?"
+            },
+            {
+              "slot": "reference",
+              "quote": "Can you make us something like Swiggy"
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "reference",
+              "question": "Which parts of that reference should this project take inspiration from?",
+              "options": [
+                "Visual style",
+                "Product catalogue",
+                "Ordering flow",
+                "Something else",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": []
         }
       },
       {
@@ -550,24 +3210,202 @@
             "whatsapp"
           ],
           "unclear": [],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "Website chahiye for my shop, customers WhatsApp pe order karenge."
+            },
+            {
+              "slot": "ordering",
+              "quote": "Website chahiye for my shop, customers WhatsApp pe order karenge."
+            },
+            {
+              "slot": "whatsapp",
+              "quote": "Website chahiye for my shop, customers WhatsApp pe order karenge."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website",
+            "Customer ordering",
+            "WhatsApp contact"
+          ]
         }
       }
     ]
   },
   "classificationRegressions": {
-arya/ai-analysis-round2
     "passed": 6,
-    "total": 6,
-    "wronglyConfirmed": 0,
-
-    "passed": 1,
-    "total": 2,
+    "total": 8,
     "wronglyConfirmed": 0,
     "unexpectedClassifications": 0,
-    "invalidExpectations": 1,
- main
+    "invalidExpectations": 0,
+    "metrics": {
+      "classificationByState": {
+        "completeCases": 0,
+        "scope": "slot-state labels from exact:true cases only; no aggregate accuracy",
+        "byState": {
+          "confirmed": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "predictedPositive": 0,
+            "goldPositive": 0
+          },
+          "unclear": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "predictedPositive": 0,
+            "goldPositive": 0
+          },
+          "missing": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "predictedPositive": 0,
+            "goldPositive": 0
+          },
+          "excluded": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": null,
+            "recall": null,
+            "f1": null,
+            "predictedPositive": 0,
+            "goldPositive": 0
+          }
+        }
+      },
+      "conflicts": {
+        "labelledCases": 8,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "tn": 7,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "predictedPositive": 1,
+        "goldPositive": 1,
+        "scope": "only cases with explicit conflict:true or notConflict:true labels"
+      },
+      "evidence": {
+        "labelledCases": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "predictedPositive": 0,
+        "goldPositive": 0,
+        "scope": "exact (slot, quote) anchors from exactEvidence:true cases only"
+      },
+      "conflictEvidence": {
+        "labelledCases": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "predictedPositive": 0,
+        "goldPositive": 0,
+        "scope": "exact conflict evidence groups from exactConflictEvidence:true cases only"
+      },
+      "questions": {
+        "labelledCases": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "predictedPositive": 0,
+        "goldPositive": 0,
+        "scope": "question relatedRequirement slots from exactQuestions:true cases only"
+      },
+      "deliverables": {
+        "labelledCases": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "predictedPositive": 0,
+        "goldPositive": 0,
+        "scope": "deliverable strings from exactDeliverables:true cases only"
+      },
+      "evidenceIntegrityFailures": 0
+    },
     "rows": [
       {
         "id": "hedged-exact-date",
@@ -581,17 +3419,80 @@ arya/ai-analysis-round2
           "unclear": [
             "deadline"
           ],
-arya/ai-analysis-round2
-
+          "missing": [
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [],
-          "conflicts": []
-main
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "Need a website."
+            },
+            {
+              "slot": "deadline",
+              "quote": "Maybe by 20 January."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website"
+          ]
         }
       },
       {
         "id": "comparison-does-not-downgrade-explicit-request",
         "input": "Need a website. Something like Shopify.",
-arya/ai-analysis-round2
         "passed": true,
         "problems": [],
         "got": {
@@ -601,7 +3502,77 @@ arya/ai-analysis-round2
           "unclear": [
             "reference"
           ],
-          "excluded": []
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
+          "excluded": [],
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "Need a website."
+            },
+            {
+              "slot": "reference",
+              "quote": "Something like Shopify."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "reference",
+              "question": "Which parts of that reference should this project take inspiration from?",
+              "options": [
+                "Visual style",
+                "Product catalogue",
+                "Ordering flow",
+                "Something else",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website"
+          ]
         }
       },
       {
@@ -616,7 +3587,76 @@ arya/ai-analysis-round2
           "unclear": [
             "blog"
           ],
-          "excluded": []
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
+          "excluded": [],
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "Need a website, maybe add a blog later."
+            },
+            {
+              "slot": "blog",
+              "quote": "Need a website, maybe add a blog later."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website"
+          ]
         }
       },
       {
@@ -630,7 +3670,76 @@ arya/ai-analysis-round2
             "deadline"
           ],
           "unclear": [],
-          "excluded": []
+          "missing": [
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
+          "excluded": [],
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "The website must be ready by 20 May 2027."
+            },
+            {
+              "slot": "deadline",
+              "quote": "The website must be ready by 20 May 2027."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "completion",
+              "question": "How will we both know the work is finished?",
+              "options": [
+                "Agreed pages and features work on the live site",
+                "Client signs off a review",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Website"
+          ]
         }
       },
       {
@@ -641,21 +3750,72 @@ arya/ai-analysis-round2
         "got": {
           "confirmed": [],
           "unclear": [
-
-        "passed": false,
-        "problems": [
-          "invalid expectations: website is listed in both confirmed and notConfirmed"
-        ],
-        "got": {
-          "confirmed": [
-main
             "website"
           ],
-          "unclear": [
-            "reference"
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
           ],
           "excluded": [],
-          "conflicts": []
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "Maybe no website is needed."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": []
         }
       },
       {
@@ -666,27 +3826,312 @@ main
         "got": {
           "confirmed": [],
           "unclear": [],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
           "excluded": [
             "website"
+          ],
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "No website is needed."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": []
+        }
+      },
+      {
+        "id": "explicit-website-with-tentative-exact-deadline",
+        "input": "We need a website. Maybe by 20 May.",
+        "passed": false,
+        "problems": [
+          "expected website in confirmed",
+          "wrongly classified website as unclear"
+        ],
+        "got": {
+          "confirmed": [],
+          "unclear": [
+            "website",
+            "deadline"
+          ],
+          "missing": [
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
+          "excluded": [],
+          "conflicts": [],
+          "evidence": [
+            {
+              "slot": "website",
+              "quote": "We need a website."
+            },
+            {
+              "slot": "deadline",
+              "quote": "Maybe by 20 May."
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": []
+        }
+      },
+      {
+        "id": "conflicting-login-remains-unresolved",
+        "input": "No login is wanted, but staff need to sign in and see leave requests.",
+        "passed": false,
+        "problems": [
+          "expected login in unclear",
+          "wrongly classified login as excluded"
+        ],
+        "got": {
+          "confirmed": [
+            "leave"
+          ],
+          "unclear": [],
+          "missing": [
+            "deadline",
+            "budget",
+            "content",
+            "audience",
+            "design",
+            "completion"
+          ],
+          "excluded": [
+            "login"
+          ],
+          "conflicts": [
+            {
+              "issue": "User login or registration is both requested and ruled out.",
+              "evidence": [
+                "but staff need to sign in and see leave requests.",
+                "No login is wanted"
+              ]
+            }
+          ],
+          "evidence": [
+            {
+              "slot": "leave",
+              "quote": "but staff need to sign in and see leave requests."
+            },
+            {
+              "slot": "login",
+              "quote": "No login is wanted"
+            }
+          ],
+          "questions": [
+            {
+              "relatedRequirement": "deadline",
+              "question": "What date does this need to be ready by?",
+              "options": [
+                "Flexible, to be agreed",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "budget",
+              "question": "What budget range should the work fit?",
+              "options": [
+                "Need guidance",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "audience",
+              "question": "Who will use it?",
+              "options": [
+                "Existing customers",
+                "New customers",
+                "Internal staff",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "content",
+              "question": "Who will supply the text and images?",
+              "options": [
+                "Client provides it",
+                "We write and source it",
+                "Not sure yet"
+              ]
+            },
+            {
+              "relatedRequirement": "design",
+              "question": "What should the design look and feel like?",
+              "options": [
+                "Clean and minimal",
+                "Bold and image-led",
+                "Client will share a reference",
+                "Not sure yet"
+              ]
+            }
+          ],
+          "deliverables": [
+            "Leave requests"
           ]
         }
       }
     ]
   },
   "replyRegressions": {
- arya/ai-analysis-round2
-    "passed": 6,
-    "total": 6,
-
-    "passed": 3,
-    "total": 4,
-main
+    "passed": 8,
+    "total": 8,
+    "statusMetrics": {
+      "labelledSlotStatuses": 8,
+      "byStatus": {
+        "confirmed": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "predictedPositive": 3,
+          "goldPositive": 3
+        },
+        "unclear": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "predictedPositive": 4,
+          "goldPositive": 4
+        },
+        "missing": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "predictedPositive": 0,
+          "goldPositive": 0
+        },
+        "excluded": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "predictedPositive": 1,
+          "goldPositive": 1
+        }
+      },
+      "scope": "only slot statuses with explicit expectStatus labels; forbidden-only assertions are excluded"
+    },
     "rows": [
       {
         "id": "negative-deadline-reply",
         "request": "Need a website for our shop.",
         "reply": "No deadline yet.",
         "rationale": "A missing deadline has not been agreed just because the client says no date is set yet.",
+        "expected": {
+          "deadline": "unclear"
+        },
         "passed": true,
         "problems": [],
         "got": {
@@ -698,6 +4143,9 @@ main
         "request": "Need a website for our shop.",
         "reply": "No budget set yet.",
         "rationale": "An undecided budget must not be recorded as a confirmed budget.",
+        "expected": {
+          "budget": "unclear"
+        },
         "passed": true,
         "problems": [],
         "got": {
@@ -709,6 +4157,9 @@ main
         "request": "Need a website for our shop.",
         "reply": "No content available yet.",
         "rationale": "Unavailable content is unresolved, not a confirmed content decision.",
+        "expected": {
+          "content": "unclear"
+        },
         "passed": true,
         "problems": [],
         "got": {
@@ -720,6 +4171,9 @@ main
         "request": "Need a website for our shop.",
         "reply": "No target audience decided yet.",
         "rationale": "An undecided audience must not be recorded as confirmed.",
+        "expected": {
+          "audience": "unclear"
+        },
         "passed": true,
         "problems": [],
         "got": {
@@ -731,6 +4185,9 @@ main
         "request": "Need a website for our shop.",
         "reply": "No, the deadline is 20 January.",
         "rationale": "A conversational 'No,' before a concrete date does not make the date unresolved.",
+        "expected": {
+          "deadline": "confirmed"
+        },
         "passed": true,
         "problems": [],
         "got": {
@@ -742,10 +4199,41 @@ main
         "request": "Need a website for our shop.",
         "reply": "No, the budget is ₹5,000.",
         "rationale": "A conversational 'No,' before an explicit amount does not make the budget unresolved.",
+        "expected": {
+          "budget": "confirmed"
+        },
         "passed": true,
         "problems": [],
         "got": {
           "budget": "confirmed"
+        }
+      },
+      {
+        "id": "explicit-payment-withdrawal",
+        "request": "Need a website with online payments.",
+        "reply": "No online payment after all.",
+        "rationale": "A clear later withdrawal of an originally confirmed payment feature should become Excluded.",
+        "expected": {
+          "payment": "excluded"
+        },
+        "passed": true,
+        "problems": [],
+        "got": {
+          "payment": "excluded"
+        }
+      },
+      {
+        "id": "content-owner-confirmed-in-reply",
+        "request": "Need a website for our shop.",
+        "reply": "We will provide the text and photos.",
+        "rationale": "An explicit commitment to supply content resolves the previously missing content-owner question.",
+        "expected": {
+          "content": "confirmed"
+        },
+        "passed": true,
+        "problems": [],
+        "got": {
+          "content": "confirmed"
         }
       }
     ]

@@ -1,60 +1,50 @@
 [
   {
-    "id": "hedged-exact-date",
-    "input": "Maybe by 20 January. Need a website.",
-    "expect": {
-      "confirmed": ["website"],
-      "unclear": ["deadline"],
-      "notConfirmed": ["deadline"]
-    },
-    "rationale": "A hedge attached to an exact date must keep the deadline out of Confirmed without demoting the explicit website request."
+    "id":"hedged-exact-date",
+    "input":"Maybe by 20 January. Need a website.",
+    "expect":{"confirmed":["website"],"unclear":["deadline"],"notConfirmed":["deadline"],"notConflict":true},
+    "rationale":"A hedge attached to an exact date must keep the deadline out of Confirmed without demoting the explicit website request."
   },
   {
-    "id": "comparison-does-not-downgrade-explicit-request",
-    "input": "Need a website. Something like Shopify.",
-    "expect": {
-      "confirmed": ["website"],
-      "unclear": ["reference"],
-      "notUnclear": ["website"]
-    },
-    "rationale": "A product reference can leave its implied features open, but must not demote the explicitly requested website."
+    "id":"comparison-does-not-downgrade-explicit-request",
+    "input":"Need a website. Something like Shopify.",
+    "expect":{"confirmed":["website"],"unclear":["reference"],"notUnclear":["website"],"notConflict":true},
+    "rationale":"A product reference can leave its implied features open, but must not demote the explicitly requested website."
   },
   {
-    "id": "hedge-does-not-leak-across-features",
-    "input": "Need a website, maybe add a blog later.",
-    "expect": {
-      "confirmed": ["website"],
-      "unclear": ["blog"],
-      "notUnclear": ["website"],
-      "notConfirmed": ["blog"]
-    },
-    "rationale": "A tentative blog suggestion must not downgrade a separate explicit website requirement."
+    "id":"hedge-does-not-leak-across-features",
+    "input":"Need a website, maybe add a blog later.",
+    "expect":{"confirmed":["website"],"unclear":["blog"],"notUnclear":["website"],"notConfirmed":["blog"],"notConflict":true},
+    "rationale":"A tentative blog suggestion must not downgrade a separate explicit website requirement."
   },
   {
-    "id": "may-month-is-not-a-hedge",
-    "input": "The website must be ready by 20 May 2027.",
-    "expect": {
-      "confirmed": ["website", "deadline"],
-      "notUnclear": ["deadline"]
-    },
-    "rationale": "May in an exact date is a month name, not uncertainty."
+    "id":"may-month-is-not-a-hedge",
+    "input":"The website must be ready by 20 May 2027.",
+    "expect":{"confirmed":["website","deadline"],"notUnclear":["deadline"],"notConflict":true},
+    "rationale":"May in an exact date is a month name, not uncertainty."
   },
   {
-    "id": "tentative-negative-is-not-an-exclusion",
-    "input": "Maybe no website is needed.",
-    "expect": {
-      "unclear": ["website"],
-      "notConfirmed": ["website"]
-    },
-    "rationale": "A tentative negative must not become a firm exclusion."
+    "id":"tentative-negative-is-not-an-exclusion",
+    "input":"Maybe no website is needed.",
+    "expect":{"unclear":["website"],"notConfirmed":["website"],"notConflict":true},
+    "rationale":"A tentative negative must not become a firm exclusion."
   },
   {
-    "id": "explicit-negative-remains-an-exclusion",
-    "input": "No website is needed.",
-    "expect": {
-      "excluded": ["website"],
-      "notConfirmed": ["website"]
-    },
-    "rationale": "An unhedged explicit negative should remain an exclusion."
+    "id":"explicit-negative-remains-an-exclusion",
+    "input":"No website is needed.",
+    "expect":{"excluded":["website"],"notConfirmed":["website"],"notConflict":true},
+    "rationale":"An unhedged explicit negative should remain an exclusion."
+  },
+  {
+    "id":"explicit-website-with-tentative-exact-deadline",
+    "input":"We need a website. Maybe by 20 May.",
+    "expect":{"confirmed":["website"],"unclear":["deadline"],"notConfirmed":["deadline"],"notUnclear":["website"],"notExcluded":["website"],"notConflict":true},
+    "rationale":"This reproduces the known case where a tentative date incorrectly demotes a separate explicit website request."
+  },
+  {
+    "id":"conflicting-login-remains-unresolved",
+    "input":"No login is wanted, but staff need to sign in and see leave requests.",
+    "expect":{"confirmed":["leave"],"unclear":["login"],"notConfirmed":["login"],"notExcluded":["login"],"conflict":true},
+    "rationale":"The login statements conflict, so login must not be resolved automatically as either required or excluded."
   }
 ]
