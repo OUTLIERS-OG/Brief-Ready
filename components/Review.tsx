@@ -20,6 +20,7 @@ export default function Review({ ws, update, active, setActive }: Props) {
         {ORDER.map(s => <button type="button" key={s} className={`f-${s}`} aria-pressed={filter === s} onClick={() => setFilter(s)}>{STATUS_LABEL[s]} <b>{count(s)}</b></button>)}
       </div>
       <p className="filter-summary" aria-live="polite">Showing <strong>{visibleCount}</strong> {filterLabel}.</p>
+      {filter !== 'all' && ws.analysis.conflicts.length > 0 && <p className="filter-context">Possible conflicts remain visible for context while you review this status.</p>}
 
       {ws.analysis.conflicts.map(c => (
         <section className="conflict" key={c.issue} aria-labelledby={`conflict-${c.issue}`}>

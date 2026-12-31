@@ -10,7 +10,7 @@ export default function Clarify({ ws, update, copy }: Props) {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [announcement, setAnnouncement] = useState('');
   const readings = ws.analysis.interpretationOptions;
-  const readingRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const readingRefs = useRef<Array<HTMLElement | null>>([]);
   const readingCount = readings.length + 2;
   const selectedReading = ws.reading ?? -1;
   const open = ws.analysis.questions.filter(q => !ws.items.some(i => i.slot === q.relatedRequirement && (i.status === 'confirmed' || i.status === 'excluded')));
@@ -19,7 +19,12 @@ export default function Clarify({ ws, update, copy }: Props) {
   function readingTabIndex(index: number) {
     return selectedReading === -1 ? (index === 0 ? 0 : -1) : selectedReading === index ? 0 : -1;
   }
-  function moveReading(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+  function moveReading(event: KeyboardEvent<HTMLElement>, index: number) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      update(chooseReading(ws, ws.reading === index ? null : index));
+      return;
+    }
     const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
     const next = event.key === 'Home' ? 0 : event.key === 'End' ? readingCount - 1 : (index + direction + readingCount) % readingCount;
     if (!direction && event.key !== 'Home' && event.key !== 'End') return;
@@ -52,6 +57,7 @@ export default function Clarify({ ws, update, copy }: Props) {
     const key = `manual-${found.matches.length}`;
     setFound({ matches: [...found.matches, { key, clause, itemId, hedged: false, negated: false, clash: false }], unmatched: found.unmatched.filter(c => c !== clause) });
     setPicked(new Set([...picked, key]));
+    setAnnouncement(`Assigned “${clause}” to ${itemOf(itemId)?.label || 'the selected requirement'}. It is ready to apply.`);
   };
 
   return (
@@ -63,7 +69,7 @@ export default function Clarify({ ws, update, copy }: Props) {
           <div className="reading-picker" role="radiogroup" aria-label="Reading" aria-describedby="reading-help">
             <div className="readings">
             {readings.map((r, i) => (
-              <button type="button" role="radio" aria-checked={ws.reading === i} tabIndex={readingTabIndex(i)} ref={element => { readingRefs.current[i] = element; }} onKeyDown={event => moveReading(event, i)} aria-label={`Reading ${'AB'[i]}: ${r.title}`} key={r.title} className="reading" onClick={() => update(chooseReading(ws, ws.reading === i ? null : i))}>
+              <div role="radio" aria-checked={ws.reading === i} tabIndex={readingTabIndex(i)} ref={element => { readingRefs.current[i] = element; }} onKeyDown={event => moveReading(event, i)} aria-label={`Reading ${'AB'[i]}: ${r.title}`} key={r.title} className="reading" onClick={() => update(chooseReading(ws, ws.reading === i ? null : i))}>
                 <span className="letter">{'AB'[i]}</span>
                 <strong>{r.title}</strong>
                 <span>{r.description}</span>
@@ -71,7 +77,7 @@ export default function Clarify({ ws, update, copy }: Props) {
                 <ul>{r.includes.map(x => <li key={x}>{x}</li>)}</ul>
                 <span className="list-head">Still to handle</span>
                 <ul>{r.stillToDecide.map(x => <li key={x}>{x}</li>)}</ul>
-              </button>
+              </div>
             ))}
             </div>
             <div className="row other">

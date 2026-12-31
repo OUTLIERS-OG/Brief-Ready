@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Copy, Download, Printer, X } from 'lucide-react';
 import { briefText, newId, type Workspace } from '@/lib/brief/workspace';
 
@@ -6,13 +6,25 @@ type Props = { ws: Workspace; update: (next: Workspace) => void; copy: (text: st
 
 export default function Brief({ ws, update, copy }: Props) {
   const [draft, setDraft] = useState('');
+  const [actionAnnouncement, setActionAnnouncement] = useState('');
+  const announcementSequence = useRef(0);
   const text = briefText(ws);
   const setCheck = (id: string, change: object) => update({ ...ws, checklist: ws.checklist.map(c => c.id === id ? { ...c, ...change } : c) });
+  function announce(message: string) {
+    announcementSequence.current += 1;
+    setActionAnnouncement(`${message} (Action ${announcementSequence.current})`);
+  }
   function download() {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+    const filename = `${ws.title.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'brief'}.txt`;
     const a = document.createElement('a');
-    a.href = url; a.download = `${ws.title.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'brief'}.txt`; a.click();
+    a.href = url; a.download = filename; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    announce(`${filename} download initiated.`);
+  }
+  function print() {
+    announce('Print dialog opening.');
+    window.setTimeout(() => window.print(), 150);
   }
   return (
     <div className="stack loose">
@@ -39,12 +51,13 @@ export default function Brief({ ws, update, copy }: Props) {
           <div className="row wrap brief-actions" aria-label="Brief output actions">
             <button className="btn primary" onClick={() => copy(text, 'Brief copied')}><Copy size={15} /> Copy brief</button>
             <button className="btn" onClick={download}><Download size={15} /> Download .txt</button>
-            <button className="btn" onClick={() => window.print()}><Printer size={15} /> Print</button>
+            <button className="btn" onClick={print}><Printer size={15} /> Print</button>
           </div>
         </div>
         <p className="preview-help" id="preview-help">This preview updates as you edit the brief above.</p>
         <pre className="preview" role="region" aria-label="Generated brief preview" aria-describedby="preview-help">{text}</pre>
       </section>
+      <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{actionAnnouncement}</p>
     </div>
   );
 }
