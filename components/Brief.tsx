@@ -36,13 +36,14 @@ export default function Brief({ ws, update, copy }: Props) {
       <section>
         <div className="head-row">
           <h3>Preview</h3>
-          <div className="row wrap">
+          <div className="row wrap brief-actions" aria-label="Brief output actions">
             <button className="btn primary" onClick={() => copy(text, 'Brief copied')}><Copy size={15} /> Copy brief</button>
             <button className="btn" onClick={download}><Download size={15} /> Download .txt</button>
             <button className="btn" onClick={() => window.print()}><Printer size={15} /> Print</button>
           </div>
         </div>
-        <pre className="preview" role="region" aria-label="Generated brief preview">{text}</pre>
+        <p className="preview-help" id="preview-help">This preview updates as you edit the brief above.</p>
+        <pre className="preview" role="region" aria-label="Generated brief preview" aria-describedby="preview-help">{text}</pre>
       </section>
     </div>
   );
