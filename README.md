@@ -2,6 +2,8 @@
 
 **Turn a client’s request into a clear, evidence-led working brief.**
 
+**Live demo:** [brief-ready-nine-mu.vercel.app](https://brief-ready-nine-mu.vercel.app)
+
 BriefReady helps project teams turn an unstructured client message into an editable brief without silently treating ambiguous details as agreed. It keeps requirement suggestions tied to the original wording so people can review what is confirmed, unclear, missing, or explicitly excluded.
 
 ## What it does
