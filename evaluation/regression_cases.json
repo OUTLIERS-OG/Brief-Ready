@@ -38,13 +38,27 @@
   {
     "id":"explicit-website-with-tentative-exact-deadline",
     "input":"We need a website. Maybe by 20 May.",
+    "sourceDevelopmentCaseId":22,
     "expect":{"confirmed":["website"],"unclear":["deadline"],"notConfirmed":["deadline"],"notUnclear":["website"],"notExcluded":["website"],"notConflict":true},
-    "rationale":"This reproduces the known case where a tentative date incorrectly demotes a separate explicit website request."
+    "rationale":"This reproduces development case 22: the explicit website must remain confirmed when a separate exact date is tentative."
   },
   {
     "id":"conflicting-login-remains-unresolved",
     "input":"No login is wanted, but staff need to sign in and see leave requests.",
+    "sourceDevelopmentCaseId":23,
     "expect":{"confirmed":["leave"],"unclear":["login"],"notConfirmed":["login"],"notExcluded":["login"],"conflict":true},
-    "rationale":"The login statements conflict, so login must not be resolved automatically as either required or excluded."
+    "rationale":"This reproduces development case 23: conflicting login statements must remain unresolved rather than being excluded."
+  },
+  {
+    "id":"undecided-feature-is-not-an-exclusion",
+    "input":"We need a website. We have not decided whether a newsletter should be included.",
+    "expect":{"confirmed":["website"],"unclear":["newsletter"],"notConfirmed":["newsletter"],"notExcluded":["newsletter"],"notConflict":true},
+    "rationale":"An undecided newsletter is unresolved; the phrase 'not decided whether to include' is not an exclusion."
+  },
+  {
+    "id":"online-payments-outside-scope-are-excluded",
+    "input":"We need a website. Online payments are outside scope.",
+    "expect":{"confirmed":["website"],"excluded":["payment"],"notConfirmed":["payment"],"notConflict":true},
+    "rationale":"An explicit statement that online payments are outside scope should exclude payment rather than confirm it."
   }
 ]

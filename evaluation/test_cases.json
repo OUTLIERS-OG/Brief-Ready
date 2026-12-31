@@ -25,5 +25,12 @@
   {"id":24,"input":"We might add a newsletter later; today we need a site with a contact form.","expected":"The newsletter is tentative, while the separately requested website and contact form are confirmed."},
   {"id":25,"input":"No website is needed. We need a mobile app for delivery tracking.","expected":"Website is explicitly excluded; the mobile app and delivery tracking are confirmed."},
   {"id":26,"input":"No online payment is needed; customers can still order by WhatsApp.","expected":"Online payment is excluded while ordering through WhatsApp is confirmed; the two statements do not conflict."},
-  {"id":27,"input":"The budget is ₹25,000, and the website should be ready by 30 June.","expected":"The budget, website and exact deadline are explicit; content, audience, design and completion remain missing."}
+  {"id":27,"input":"The budget is ₹25,000, and the website should be ready by 30 June.","expected":"The budget, website and exact deadline are explicit; content, audience, design and completion remain missing."},
+  {"id":28,"input":"We do not need a website. We need a mobile app for delivery tracking.","expected":"Website is excluded while the mobile app and tracking are confirmed; unrelated missing slots remain open."},
+  {"id":29,"input":"A website is required; perhaps add a dashboard after launch.","expected":"The website is confirmed; the optional dashboard remains unclear without demoting the website."},
+  {"id":30,"input":"Need a customer portal with employee login. Do not include online payment.","expected":"Portal and employee login are confirmed; online payment is excluded."},
+  {"id":31,"input":"A website is required, but we have not decided whether to include a newsletter.","expected":"The website is confirmed; an undecided newsletter is unresolved, not excluded."},
+  {"id":32,"input":"We need a website by 15 August 2027. Online payment is out of scope.","expected":"Website and date are confirmed; online payment is excluded."},
+  {"id":33,"input":"The website is required for staff; a mobile app may come later.","expected":"Website and staff audience are confirmed; the later mobile app remains unclear."},
+  {"id":34,"input":"We need a website and an Android app. Do not include iOS in this release.","expected":"Website and Android app are confirmed; iOS is explicitly excluded."}
 ]
