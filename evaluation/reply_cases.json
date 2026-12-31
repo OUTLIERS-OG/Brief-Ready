@@ -58,5 +58,37 @@
     "reply":"We will provide the text and photos.",
     "expectStatus":{"content":"confirmed"},
     "rationale":"An explicit commitment to supply content resolves the previously missing content-owner question."
+  },
+  {
+    "id":"undecided-date-with-confirmed-budget",
+    "request":"Need a website for our shop.",
+    "reply":"The date is not fixed yet, but our budget is ₹30,000.",
+    "expectStatus":{"deadline":"unclear","budget":"confirmed"},
+    "notStatus":{"deadline":["confirmed","excluded"],"budget":["unclear","missing","excluded"]},
+    "rationale":"The undecided date must remain unresolved while the explicit budget is confirmed; the date must not be left Missing."
+  },
+  {
+    "id":"tentative-exact-date-remains-unclear",
+    "request":"Need a website for our shop.",
+    "reply":"We may launch by 20 October 2027.",
+    "expectStatus":{"deadline":"unclear"},
+    "notStatus":{"deadline":["confirmed","excluded"]},
+    "rationale":"A tentative exact date remains unresolved rather than becoming a confirmed deadline."
+  },
+  {
+    "id":"compound-deadline-and-budget-confirmation",
+    "request":"Need a website for our shop.",
+    "reply":"The deadline is 20 January 2027, and the budget is ₹5,000.",
+    "expectStatus":{"deadline":"confirmed","budget":"confirmed"},
+    "notStatus":{"deadline":["unclear","missing","excluded"],"budget":["unclear","missing","excluded"]},
+    "rationale":"One reply can explicitly resolve both deadline and budget, and both slot statuses should be measured."
+  },
+  {
+    "id":"unrelated-reply-preserves-missing-deadline",
+    "request":"Need a website for our shop.",
+    "reply":"The logo should use a clean blue style.",
+    "expectStatus":{"deadline":"missing"},
+    "notStatus":{"deadline":["confirmed","unclear","excluded"]},
+    "rationale":"A reply about design does not answer or promote the missing deadline."
   }
 ]
