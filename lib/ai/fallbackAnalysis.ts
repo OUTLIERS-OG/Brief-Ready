@@ -86,16 +86,21 @@ export function fallbackAnalysis(request: string): BriefResponse {
   }
   const exactValues = uniqueByValue(collectMatches(EXACT_DATE, clauses));
   const vague = clauses.find(c => VAGUE_DATE.test(c));
-  if (exactValues.length > 1) conflicts.push({ issue: 'Multiple deadlines are mentioned; confirm which date applies.', evidence: exactValues.map(value => value.clause) });
+  if (exactValues.length > 1) conflicts.push({ issue: 'Multiple deadlines are mentioned; confirm which date applies.', evidence: exactValues.map(value => value.value) });
   if (exactValues.length) {
     for (const value of exactValues) {
+      const isEarliestDateConstraint = /\b(?:do not|don't|must not|should not)\s+(?:launch|publish|release|start|go live|deliver)\s+before\b|\b(?:not before|no earlier than)\b/i.test(value.clause);
+      if (isEarliestDateConstraint) {
+        add(unclear, 'deadline', `Timing constraint: ${value.value}`, value.clause, 'This sets an earliest date, not a confirmed deadline. Clarify the required completion date.');
+        continue;
+      }
       const tentative = exactValues.length > 1 || isTentative(value.clause, value.clauseIndex, value.index, [...FEATURES.map(f => f.test), EXACT_DATE]);
       add(tentative ? unclear : confirmed, 'deadline', `Deadline: ${value.value}`, value.clause, tentative ? 'Tentative or conflicting date. Confirm before treating it as a deadline.' : '');
     }
   } else if (vague) add(unclear, 'deadline', 'Deadline', vague, 'No exact date was given.');
 
   const moneyValues = uniqueByValue(collectMatches(MONEY, clauses));
-  if (moneyValues.length > 1) conflicts.push({ issue: 'Multiple budget amounts are mentioned; confirm which amount applies.', evidence: moneyValues.map(value => value.clause) });
+  if (moneyValues.length > 1) conflicts.push({ issue: 'Multiple budget amounts are mentioned; confirm which amount applies.', evidence: moneyValues.map(value => value.value) });
   for (const value of moneyValues) {
     const tentative = moneyValues.length > 1 || isTentative(value.clause, value.clauseIndex, value.index, [...FEATURES.map(f => f.test), MONEY]);
     add(tentative ? unclear : confirmed, 'budget', `Budget: ${value.value}`, value.clause, tentative ? 'Tentative or conflicting amount. Confirm before treating it as a budget.' : '');
@@ -126,7 +131,7 @@ export function fallbackAnalysis(request: string): BriefResponse {
   }
 
   const wantsOrder = has('ordering') && !exclusions.some(x => x.slot === 'ordering');
-  const methodGiven = refused.has('payment') || wanted.has('whatsapp') || wanted.has('payment');
+  const methodGiven = wanted.has('whatsapp') || wanted.has('payment');
   if (wantsOrder && !methodGiven) add(unclear, 'ordering_method', 'Ordering method', confirmed.concat(unclear).find(x => x.slot === 'ordering')!.evidence, 'The request does not say how an order is placed.');
 
   if (!has('deadline')) add(missing, 'deadline', 'Deadline', null);
@@ -149,14 +154,21 @@ export function fallbackAnalysis(request: string): BriefResponse {
   const open = [...unclear, ...missing].map(x => x.slot);
   const questions = Object.keys(QUESTIONS).filter(slot => open.includes(slot)).sort((a, b) => QUESTION_PRIORITY.indexOf(a) - QUESTION_PRIORITY.indexOf(b)).map(slot => {
     const [question, whyItMatters, options] = QUESTIONS[slot];
-    return { question, whyItMatters, options, relatedRequirement: slot };
+    const compatibleOptions = slot === 'ordering_method' && refused.has('payment')
+      ? ['WhatsApp or enquiry button', 'Cart without online payment', 'Something else', 'Not sure yet']
+      : options;
+    return { question, whyItMatters, options: compatibleOptions, relatedRequirement: slot };
   }).slice(0, 5);
 
   return {
     originalRequest: text, confirmed, unclear, missing, exclusions, conflicts, questions,
     deliverables: confirmed.filter(x => FEATURES.some(f => f.slot === x.slot)).map(x => x.requirement),
     completionCriteria: ['Each checklist item works as described and the client has reviewed it.', 'Open questions are answered or written down as out of scope.'],
-    interpretationOptions: wantsBooking && !bookingMethodGiven ? BOOKING_READINGS : wantsOrder && !methodGiven ? ORDER_READINGS : []
+    interpretationOptions: wantsBooking && !bookingMethodGiven ? BOOKING_READINGS : wantsOrder && !methodGiven
+      ? refused.has('payment')
+        ? [ORDER_READINGS[0], { title: 'Cart with payment handled separately', description: 'Customers order on the site without online payment.', includes: ['Product list', 'Cart', 'Order management'], stillToDecide: ['How offline payment is collected', 'Payment terms'] }]
+        : ORDER_READINGS
+      : []
   };
 }
 

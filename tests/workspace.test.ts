@@ -41,6 +41,15 @@ test('a tentative feature does not downgrade a separate explicit feature in the 
   }
 });
 
+test('optional and preferred features remain unresolved rather than confirmed', () => {
+  for (const input of ['We prefer a blog, but it is not mandatory.', 'A blog is optional, not required.', 'A blog is not required.']) {
+    const result = fallbackAnalysis(input);
+    assert.ok(result.unclear.some(item => item.slot === 'blog'), input);
+    assert.ok(!result.confirmed.some(item => item.slot === 'blog'), input);
+    assert.ok(!result.exclusions.some(item => item.slot === 'blog'), input);
+  }
+});
+
 test('the AI evidence guard scopes a hedge to the nearest feature mention', () => {
   const input = 'Need a website, maybe add a blog later.';
   const result = enforceEvidence({
@@ -258,6 +267,23 @@ test('new-customer audience wording is extracted from the request', () => {
   assert.ok(result.confirmed.some(item => item.slot === 'audience' && /new customers/i.test(item.evidence ?? '')));
 });
 
+test('an ordering capability statement is not mistaken for a declared audience', () => {
+  const result = fallbackAnalysis('Customers can order online.');
+  assert.ok(!result.confirmed.some(item => item.slot === 'audience'));
+  assert.ok(result.missing.some(item => item.slot === 'audience'));
+});
+
+test('explicitly qualified customers and clients are recognized as audiences with modal verbs', () => {
+  for (const input of [
+    'New customers can order online.',
+    'Existing customers should be able to book.',
+    'Potential clients will use the website.'
+  ]) {
+    const result = fallbackAnalysis(input);
+    assert.ok(result.confirmed.some(item => item.slot === 'audience'), input);
+  }
+});
+
 test('booking method ambiguity creates a question and two readings only while unresolved', () => {
   const input = 'Need appointment booking for clients.';
   const base = fallbackAnalysis(input);
@@ -290,6 +316,17 @@ test('multiple material values are preserved as unclear instead of choosing the 
   assert.equal(result.unclear.filter(item => item.slot === 'budget').length, 2);
   assert.ok(result.conflicts.some(conflict => /multiple deadlines/i.test(conflict.issue)));
   assert.ok(result.conflicts.some(conflict => /multiple budget amounts/i.test(conflict.issue)));
+
+  const dateInput = 'The deadline is 20 January or 22 January.';
+  const base = fallbackAnalysis(dateInput);
+  const modelSelectedFirst = enforceEvidence({
+    ...base,
+    confirmed: [{ slot: 'deadline', requirement: 'Deadline: 20 January', evidence: '20 January', rationale: '' }],
+    unclear: base.unclear.filter(item => item.slot !== 'deadline')
+  }, dateInput);
+  assert.ok(!modelSelectedFirst.confirmed.some(item => item.slot === 'deadline'));
+  assert.ok(modelSelectedFirst.unclear.some(item => item.slot === 'deadline'));
+  assert.ok(modelSelectedFirst.conflicts.some(conflict => /multiple deadlines/i.test(conflict.issue) && conflict.evidence.length === 2));
 });
 
 test('fallback and model-shaped outputs receive the same evidence, status, and deliverable checks', () => {
@@ -300,4 +337,42 @@ test('fallback and model-shaped outputs receive the same evidence, status, and d
   assert.deepEqual(modelResult.confirmed.map(item => item.slot), fallbackResult.confirmed.map(item => item.slot));
   assert.deepEqual(modelResult.exclusions.map(item => item.slot), fallbackResult.exclusions.map(item => item.slot));
   assert.deepEqual(modelResult.deliverables, fallbackResult.deliverables);
+});
+
+test('an earliest-date constraint is not presented as a confirmed deadline and prompts clarification', () => {
+  const input = 'Do not launch before 20 January.';
+  const base = fallbackAnalysis(input);
+  const result = enforceEvidence({
+    ...base,
+    confirmed: [{ slot: 'deadline', requirement: 'Deadline: 20 January', evidence: '20 January', rationale: '' }],
+    unclear: base.unclear.filter(item => item.slot !== 'deadline')
+  }, input);
+  assert.ok(!result.confirmed.some(item => item.slot === 'deadline'));
+  assert.ok(result.unclear.some(item => item.slot === 'deadline' && /20 January/i.test(item.requirement)));
+  assert.ok(result.questions.some(question => question.relatedRequirement === 'deadline'));
+});
+
+test('excluding online payment does not resolve ordering method or offer a conflicting reading', () => {
+  const input = 'Customers can order online. No online payments required.';
+  const result = enforceEvidence(fallbackAnalysis(input), input);
+  assert.ok(result.exclusions.some(item => item.slot === 'payment'));
+  assert.ok(result.unclear.some(item => item.slot === 'ordering_method'));
+  assert.ok(result.questions.some(question => question.relatedRequirement === 'ordering_method'));
+  assert.equal(result.interpretationOptions.length, 2);
+  assert.ok(!result.interpretationOptions.some(reading => /cart with online payment|payment gateway|pay on the site/i.test(`${reading.title} ${reading.description} ${reading.includes.join(' ')}`)));
+  assert.ok(result.questions.find(question => question.relatedRequirement === 'ordering_method')?.options.some(option => /cart without online payment/i.test(option)));
+});
+
+test('an omitted unresolved method slot is restored with its question and two readings', () => {
+  const input = 'Customers can order online.';
+  const base = fallbackAnalysis(input);
+  const result = enforceEvidence({
+    ...base,
+    unclear: base.unclear.filter(item => item.slot !== 'ordering_method'),
+    missing: base.missing.filter(item => item.slot !== 'ordering_method'),
+    questions: base.questions.filter(question => question.relatedRequirement !== 'ordering_method')
+  }, input);
+  assert.ok([...result.unclear, ...result.missing].some(item => item.slot === 'ordering_method'));
+  assert.ok(result.questions.some(question => question.relatedRequirement === 'ordering_method'));
+  assert.equal(result.interpretationOptions.length, 2);
 });

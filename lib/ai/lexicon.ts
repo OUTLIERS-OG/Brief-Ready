@@ -35,7 +35,7 @@ export const VAGUE: Topic[] = [
   { slot: 'reference', label: 'Reference product: which parts?', test: /\bsomething like\b|\blike our existing\b/i }
 ];
 
-export const HEDGE = /\b(maybe|might|may(?=\s+[a-z])|probably|possibly|perhaps|later|someday|if possible|if we have time|not sure|thinking about|phase (two|2)|could (you|we) (also )?add|would be nice|eventually)\b/i;
+export const HEDGE = /\b(maybe|might|may(?=\s+[a-z])|probably|possibly|perhaps|later|someday|if possible|if we have time|not sure|thinking about|phase (two|2)|could (you|we) (also )?add|would be nice|prefer(red|s)?|preference|optional|not mandatory|not required|nice to have|ideally|eventually)\b/i;
 
 /** Applies a hedge to the next topic mention, or the nearest preceding one for a postposed hedge. */
 export function isHedgedMention(text: string, mentionIndex: number, topicTests: RegExp[] = FEATURES.map(topic => topic.test)): boolean {
@@ -59,5 +59,5 @@ export const EXACT_DATE = /\b(\d{1,2}(st|nd|rd|th)?\s+(of\s+)?(jan|feb|mar|apr|m
 export const VAGUE_DATE = /\b(quickly|quick|soon|asap|as soon as possible|urgent(ly)?|before the [a-z]+|next (week|month))\b/i;
 export const MONEY = /(₹|\$|\brs\.?|\binr\b|\busd\b)\s?\d[\d,]*(\.\d+)?\s?(k|lakh)?|\b\d[\d,]*\s?(rupees|dollars|lakh)\b/i;
 export const CONTENT_OWNER = /\b((i|we)('ll| will| can)? (provide|supply|send|share|give)|you (will )?(write|create) the (content|text))\b/i;
-export const AUDIENCE = /\b(for (our |my |new |existing |potential )?(students|patients|employees|members|customers|clients|managers|sales managers|visitors|families|staff|users)|(new |existing |potential )?(students|patients|employees|members|customers|clients|managers|sales managers|visitors|families|staff|users) (should|can|will|use|visit|buy|book))\b/i;
+export const AUDIENCE = /\b(for (our |my |new |existing |potential )?(students|patients|employees|members|customers|clients|managers|sales managers|visitors|families|staff|users)|(students|patients|employees|members|sales managers) (should|can|will)\b|(new |existing |potential )(customers|clients) ((?:(?:should(?: be able to)?|can|will) )?(use|visit|buy|book|order))\b)\b/i;
 export const BOOKING_METHOD = /\b(online (booking|appointments?|scheduling)|book(ing)? online|call(ing)? to book|phone (to )?book|whats ?app (to )?book|walk[- ]?in appointments?)\b/i;
