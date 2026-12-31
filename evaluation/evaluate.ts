@@ -9,14 +9,19 @@ type Expect = {
   excluded?: string[];
   notConfirmed?: string[];
   notUnclear?: string[];
+  notExcluded?: string[];
   conflict?: boolean;
+  notConflict?: boolean;
+  /** When true, confirmed/unclear/excluded must exactly match the listed arrays. */
+  exact?: boolean;
 };
 const read = <T>(f: string): T => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8')) as T;
 const expected: Record<string, Expect> = read('./expected.json');
 type ClassificationCase = { id: string | number; input: string; expect?: Expect; rationale?: string };
 type ReplyCase = { id: string; request: string; reply: string; expectStatus?: Record<string, Status>; notStatus?: Record<string, Status[]>; rationale: string };
+type Conflict = { issue: string; evidence: string[] };
+type Row = { id: string | number; input: string; passed: boolean; problems: string[]; got: { confirmed: string[]; unclear: string[]; excluded: string[]; conflicts: Conflict[] } };
 
-type Row = { id: string | number; input: string; passed: boolean; problems: string[]; got: { confirmed: string[]; unclear: string[]; excluded: string[] } };
 function scoreClassification(cases: ClassificationCase[]) {
   const seen = new Set<string>();
   const rows: Row[] = cases.map(c => {
@@ -27,20 +32,56 @@ function scoreClassification(cases: ClassificationCase[]) {
     if (!e) throw new Error(`No expected labels for classification case ${key}`);
     const out = fallbackAnalysis(c.input);
     const slots = (items: { slot: string }[]) => items.map(x => x.slot);
-    const got = { confirmed: slots(out.confirmed), unclear: slots(out.unclear), excluded: slots(out.exclusions) };
+    const got = {
+      confirmed: slots(out.confirmed),
+      unclear: slots(out.unclear),
+      excluded: slots(out.exclusions),
+      conflicts: out.conflicts.map(({ issue, evidence }) => ({ issue, evidence }))
+    };
     const problems: string[] = [];
+    const contradictions = new Set<string>();
+    const negativeChecks: [keyof Pick<Expect, 'notConfirmed' | 'notUnclear' | 'notExcluded'>, keyof Pick<Expect, 'confirmed' | 'unclear' | 'excluded'>][] = [
+      ['notConfirmed', 'confirmed'], ['notUnclear', 'unclear'], ['notExcluded', 'excluded']
+    ];
+    for (const [negativeKey, positiveKey] of negativeChecks) {
+      for (const slot of e[negativeKey] ?? []) {
+        if ((e[positiveKey] ?? []).includes(slot)) {
+          contradictions.add(`${negativeKey}:${slot}`);
+          problems.push(`invalid expectations: ${slot} is listed in both ${positiveKey} and ${negativeKey}`);
+        }
+      }
+    }
+    if (e.conflict === true && e.notConflict === true) problems.push('invalid expectations: conflict is both required and forbidden');
+
     for (const k of ['confirmed', 'unclear', 'excluded'] as const) {
       for (const slot of e[k] ?? []) if (!got[k].includes(slot)) problems.push(`expected ${slot} in ${k}`);
     }
-    for (const slot of e.notConfirmed ?? []) if (got.confirmed.includes(slot)) problems.push(`wrongly confirmed ${slot}`);
-    for (const slot of e.notUnclear ?? []) if (got.unclear.includes(slot)) problems.push(`wrongly unclear ${slot}`);
-    if (e.conflict && !out.conflicts.length) problems.push('expected a conflict');
+    for (const [negativeKey, positiveKey, gotKey, label] of [
+      ['notConfirmed', 'confirmed', 'confirmed', 'confirmed'],
+      ['notUnclear', 'unclear', 'unclear', 'unclear'],
+      ['notExcluded', 'excluded', 'excluded', 'excluded']
+    ] as const) {
+      for (const slot of e[negativeKey] ?? []) {
+        if (!contradictions.has(`${negativeKey}:${slot}`) && got[gotKey].includes(slot)) problems.push(`wrongly ${label} ${slot}`);
+      }
+    }
+    if (e.conflict && !got.conflicts.length) problems.push('expected a conflict');
+    if (e.notConflict && got.conflicts.length) problems.push('unexpected conflict');
+    if (e.exact) {
+      for (const k of ['confirmed', 'unclear', 'excluded'] as const) {
+        const want = [...new Set(e[k] ?? [])].sort();
+        const actual = [...new Set(got[k])].sort();
+        for (const slot of actual) if (!want.includes(slot)) problems.push(`unexpected ${slot} in ${k}`);
+      }
+    }
     const badQuote = [...out.confirmed, ...out.unclear, ...out.exclusions].some(x => !x.evidence || !c.input.includes(x.evidence));
     if (badQuote) problems.push('quote is not exact');
     return { id: c.id, input: c.input, passed: !problems.length, problems, got };
   });
   const wronglyConfirmed = rows.flatMap(r => r.problems).filter(p => p.startsWith('wrongly confirmed')).length;
-  return { passed: rows.filter(r => r.passed).length, total: rows.length, wronglyConfirmed, rows };
+  const unexpectedClassifications = rows.flatMap(r => r.problems).filter(p => p.startsWith('unexpected ')).length;
+  const invalidExpectations = rows.flatMap(r => r.problems).filter(p => p.startsWith('invalid expectations:')).length;
+  return { passed: rows.filter(r => r.passed).length, total: rows.length, wronglyConfirmed, unexpectedClassifications, invalidExpectations, rows };
 }
 
 function scoreReplies(cases: ReplyCase[]) {
@@ -75,7 +116,7 @@ function scoreReplies(cases: ReplyCase[]) {
 
 const results = {
   engine: 'built-in rules and workspace reply heuristics',
-  note: 'Development cases were used while writing the rules. Held-out cases were written by the same author and are not independent. Regression cases reproduce known defects and are not an independent accuracy sample. Gemini has not been evaluated.',
+  note: 'Development cases were used while writing the rules. Held-out cases were written by the same author and are not independent. Regression cases reproduce known defects and are not an independent accuracy sample. Gemini has not been evaluated. Exact-output checks apply only where a case explicitly sets exact=true.',
   development: scoreClassification(read<ClassificationCase[]>('./test_cases.json')),
   heldOut: scoreClassification(read<ClassificationCase[]>('./held_out.json')),
   classificationRegressions: scoreClassification(read<ClassificationCase[]>('./regression_cases.json')),
@@ -90,6 +131,9 @@ for (const [name, result] of Object.entries({
   replyRegressions: results.replyRegressions
 })) {
   console.log(`${name}: ${result.passed}/${result.total} passed`);
+  if ('wronglyConfirmed' in result) {
+    console.log(`  wrongly confirmed assertions: ${result.wronglyConfirmed}; unexpected exact-state labels: ${result.unexpectedClassifications}; invalid expected labels: ${result.invalidExpectations}`);
+  }
   result.rows.filter(row => !row.passed).forEach(row => {
     failed = true;
     console.log(`  #${row.id} ${row.problems.join('; ')}`);
