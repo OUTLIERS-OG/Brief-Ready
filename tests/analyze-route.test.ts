@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { POST } from '../app/api/analyze/route';
+import { maxDuration, POST } from '../app/api/analyze/route';
+import { GEMINI_TIMEOUT_MS } from '../lib/ai/analyzeRequest';
+import { createAnalyzePostHandler } from '../lib/api/analyzeHandler';
 
 // Keep the endpoint contract deterministic unless a test explicitly stubs the provider.
 delete process.env.GEMINI_API_KEY;
@@ -17,21 +19,24 @@ async function post(value: unknown): Promise<Response> {
   return POST(requestWithBody(JSON.stringify(value)));
 }
 
-async function withProviderFetch(fetcher: typeof fetch, run: () => Promise<void>): Promise<void> {
+async function withProviderFetch(fetcher: typeof fetch, run: () => Promise<void>, onLog?: (level: 'error' | 'warn', args: unknown[]) => void): Promise<void> {
   const previousKey = process.env.GEMINI_API_KEY;
   const previousModel = process.env.GEMINI_MODEL;
   const previousFetch = globalThis.fetch;
   const previousError = console.error;
+  const previousWarn = console.warn;
   process.env.GEMINI_API_KEY = 'round4-test-key';
   delete process.env.GEMINI_MODEL;
   globalThis.fetch = fetcher;
-  console.error = () => undefined;
+  console.error = (...args: unknown[]) => onLog?.('error', args);
+  console.warn = (...args: unknown[]) => onLog?.('warn', args);
 
   try {
     await run();
   } finally {
     globalThis.fetch = previousFetch;
     console.error = previousError;
+    console.warn = previousWarn;
     if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = previousKey;
     if (previousModel === undefined) delete process.env.GEMINI_MODEL;
@@ -100,6 +105,36 @@ test('analyze API accepts both length boundaries, returns the UI contract, and d
   }
 });
 
+test('analyze API exposes the bounded provider and route timeouts', () => {
+  assert.equal(GEMINI_TIMEOUT_MS, 45_000);
+  assert.equal(maxDuration, 60);
+  assert.ok(maxDuration * 1000 - GEMINI_TIMEOUT_MS >= 15_000);
+});
+
+test('analyze API returns a validated successful Gemini response', async () => {
+  const request = 'Build a small bakery website.';
+  const result = {
+    originalRequest: request,
+    confirmed: [{ requirement: 'Website', evidence: 'website', rationale: '', slot: 'website' }],
+    unclear: [], missing: [], exclusions: [], conflicts: [], questions: [],
+    deliverables: ['Website'], completionCriteria: [], interpretationOptions: []
+  };
+
+  await withProviderFetch(async (_input, init) => {
+    assert.equal(init?.method, 'POST');
+    assert.equal((init?.signal as AbortSignal).aborted, false);
+    const body = JSON.parse(String(init?.body)) as { generationConfig: { thinkingConfig?: unknown } };
+    assert.equal(body.generationConfig.thinkingConfig, undefined);
+    return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(result) }] } }] });
+  }, async () => {
+    const response = await POST(requestWithBody(JSON.stringify({ request })));
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.mode, 'gemini');
+    assert.equal(body.data.confirmed[0].slot, 'website');
+  });
+});
+
 test('analyze API falls back safely for provider 429 and 5xx responses', async () => {
   await withProviderFetch(async () => new Response(
     JSON.stringify({ error: { message: 'provider-only detail and quota internals' } }),
@@ -162,7 +197,7 @@ test('analyze API falls back safely when the provider request times out', async 
       assert.equal(abortObserved, true);
       assert.ok(abortReason instanceof DOMException);
       assert.equal(abortReason.name, 'TimeoutError');
-      assert.deepEqual(requestedTimeouts, [25_000]);
+      assert.deepEqual(requestedTimeouts, [GEMINI_TIMEOUT_MS]);
       assertSafeFallback(await response.json());
     });
   } finally {
@@ -181,5 +216,46 @@ test('analyze API falls back safely when the provider returns malformed or schem
       assert.equal(response.headers.get('cache-control'), 'no-store');
       assertSafeFallback(await response.json());
     });
+  }
+});
+
+test('provider failures emit categorized diagnostics and confirm fallback activation without sensitive content', async () => {
+  const request = 'Build a small bakery website with private details.';
+  const scenarios = [
+    { fetcher: async () => new Response(JSON.stringify({ error: { message: 'secret provider content' } }), { status: 503 }), reason: 'http_error', status: 503 },
+    { fetcher: async () => Response.json({ candidates: [] }), reason: 'empty_response' },
+    { fetcher: async () => Response.json({ candidates: [{ content: { parts: [{ text: '{' }] } }] }), reason: 'invalid_response' }
+  ];
+  const observed: unknown[] = [];
+
+  for (const scenario of scenarios) {
+    const logs: Array<{ level: 'error' | 'warn'; args: unknown[] }> = [];
+    await withProviderFetch(scenario.fetcher, async () => {
+      const response = await POST(requestWithBody(JSON.stringify({ request })));
+      assert.equal(response.status, 200);
+      assertSafeFallback(await response.json());
+    }, (level, args) => logs.push({ level, args }));
+    observed.push(...logs);
+    const failure = logs.find(log => log.level === 'error' && JSON.stringify(log.args).includes(scenario.reason));
+    assert.ok(failure, `expected ${scenario.reason} diagnostic`);
+    if ('status' in scenario) assert.ok(JSON.stringify(failure.args).includes(String(scenario.status)));
+    assert.ok(logs.some(log => log.level === 'warn' && JSON.stringify(log.args).includes('fallback activated')));
+  }
+
+  assert.doesNotMatch(JSON.stringify(observed), /secret provider content|private details|round4-test-key|authorization|x-goog-api-key/);
+});
+
+test('analysis route safely reports fallback failure without logging exception text or client content', async () => {
+  const previousError = console.error;
+  const logged: unknown[][] = [];
+  console.error = (...args: unknown[]) => logged.push(args);
+  try {
+    const handler = createAnalyzePostHandler(async () => { throw new Error('private client request and secret provider detail'); });
+    const response = await handler(requestWithBody(JSON.stringify({ request: 'A sufficiently long request.' })));
+    assert.equal(response.status, 500);
+    assert.doesNotMatch(await response.text(), /private client request|secret provider detail/);
+    assert.doesNotMatch(JSON.stringify(logged), /private client request|secret provider detail/);
+  } finally {
+    console.error = previousError;
   }
 });
