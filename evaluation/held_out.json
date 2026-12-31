@@ -1,10 +1,10 @@
 [
-{"id":101,"input":"We run a yoga studio and want a site where members can book classes. No mobile app for now.","expect":{"confirmed":["website","booking"],"excluded":["mobile_app"]}},
-{"id":102,"input":"Please design a logo and a one page website for our NGO before 5 June.","expect":{"confirmed":["website","logo","deadline"]}},
-{"id":103,"input":"Perhaps a chatbot someday. Right now we just need an online store for handmade candles.","expect":{"confirmed":["ordering"],"notConfirmed":["chat"]}},
-{"id":104,"input":"Our budget is Rs 40,000. We need a school website with a photo gallery.","expect":{"confirmed":["budget","website","gallery"]}},
+{"id":101,"input":"We run a yoga studio and want a site where members can book classes. No mobile app for now.","expect":{"confirmed":["website","booking"],"excluded":["mobile_app"],"notConflict":true}},
+{"id":102,"input":"Please design a logo and a one page website for our NGO before 5 June.","expect":{"confirmed":["website","logo","deadline"],"notConflict":true}},
+{"id":103,"input":"Perhaps a chatbot someday. Right now we just need an online store for handmade candles.","expect":{"confirmed":["ordering"],"notConfirmed":["chat"],"notConflict":true}},
+{"id":104,"input":"Our budget is Rs 40,000. We need a school website with a photo gallery.","expect":{"confirmed":["budget","website","gallery"],"notConflict":true}},
 {"id":105,"input":"The app should work without login, but each user must have their own account history.","expect":{"conflict":true}},
-{"id":106,"input":"I don't need SEO. Just a simple landing page for my new cafe.","expect":{"confirmed":["website"],"excluded":["seo"],"unclear":["design"]}},
-{"id":107,"input":"Can you make us something like Swiggy but cheaper?","expect":{"notConfirmed":["ordering","mobile_app"]}},
-{"id":108,"input":"Website chahiye for my shop, customers WhatsApp pe order karenge.","expect":{"confirmed":["website","ordering"]}}
+{"id":106,"input":"I don't need SEO. Just a simple landing page for my new cafe.","expect":{"confirmed":["website"],"excluded":["seo"],"unclear":["design"],"notConflict":true}},
+{"id":107,"input":"Can you make us something like Swiggy but cheaper?","expect":{"notConfirmed":["ordering","mobile_app"],"notConflict":true}},
+{"id":108,"input":"Website chahiye for my shop, customers WhatsApp pe order karenge.","expect":{"confirmed":["website","ordering"],"notConflict":true}}
 ]
