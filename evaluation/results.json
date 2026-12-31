@@ -557,11 +557,17 @@
     ]
   },
   "classificationRegressions": {
+arya/ai-analysis-round2
+    "passed": 6,
+    "total": 6,
+    "wronglyConfirmed": 0,
+
     "passed": 1,
     "total": 2,
     "wronglyConfirmed": 0,
     "unexpectedClassifications": 0,
     "invalidExpectations": 1,
+ main
     "rows": [
       {
         "id": "hedged-exact-date",
@@ -575,19 +581,74 @@
           "unclear": [
             "deadline"
           ],
+arya/ai-analysis-round2
+
           "excluded": [],
           "conflicts": []
+main
         }
       },
       {
         "id": "comparison-does-not-downgrade-explicit-request",
         "input": "Need a website. Something like Shopify.",
+arya/ai-analysis-round2
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website"
+          ],
+          "unclear": [
+            "reference"
+          ],
+          "excluded": []
+        }
+      },
+      {
+        "id": "hedge-does-not-leak-across-features",
+        "input": "Need a website, maybe add a blog later.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website"
+          ],
+          "unclear": [
+            "blog"
+          ],
+          "excluded": []
+        }
+      },
+      {
+        "id": "may-month-is-not-a-hedge",
+        "input": "The website must be ready by 20 May 2027.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [
+            "website",
+            "deadline"
+          ],
+          "unclear": [],
+          "excluded": []
+        }
+      },
+      {
+        "id": "tentative-negative-is-not-an-exclusion",
+        "input": "Maybe no website is needed.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [],
+          "unclear": [
+
         "passed": false,
         "problems": [
           "invalid expectations: website is listed in both confirmed and notConfirmed"
         ],
         "got": {
           "confirmed": [
+main
             "website"
           ],
           "unclear": [
@@ -596,12 +657,30 @@
           "excluded": [],
           "conflicts": []
         }
+      },
+      {
+        "id": "explicit-negative-remains-an-exclusion",
+        "input": "No website is needed.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "confirmed": [],
+          "unclear": [],
+          "excluded": [
+            "website"
+          ]
+        }
       }
     ]
   },
   "replyRegressions": {
+ arya/ai-analysis-round2
+    "passed": 6,
+    "total": 6,
+
     "passed": 3,
     "total": 4,
+main
     "rows": [
       {
         "id": "negative-deadline-reply",
@@ -641,12 +720,32 @@
         "request": "Need a website for our shop.",
         "reply": "No target audience decided yet.",
         "rationale": "An undecided audience must not be recorded as confirmed.",
-        "passed": false,
-        "problems": [
-          "expected audience not to be confirmed"
-        ],
+        "passed": true,
+        "problems": [],
         "got": {
-          "audience": "confirmed"
+          "audience": "unclear"
+        }
+      },
+      {
+        "id": "concrete-deadline-after-negative-preface",
+        "request": "Need a website for our shop.",
+        "reply": "No, the deadline is 20 January.",
+        "rationale": "A conversational 'No,' before a concrete date does not make the date unresolved.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "deadline": "confirmed"
+        }
+      },
+      {
+        "id": "concrete-budget-after-negative-preface",
+        "request": "Need a website for our shop.",
+        "reply": "No, the budget is ₹5,000.",
+        "rationale": "A conversational 'No,' before an explicit amount does not make the budget unresolved.",
+        "passed": true,
+        "problems": [],
+        "got": {
+          "budget": "confirmed"
         }
       }
     ]

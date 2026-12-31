@@ -50,7 +50,7 @@ const CUES: Record<string, RegExp> = {
 };
 
 const UNRESOLVED_SLOTS = new Set(['deadline', 'budget', 'content', 'audience']);
-const UNKNOWN_REPLY = /\b(not sure|no idea|no clue|don't know|do not know|doesn't know|does not know|haven't decided|hasn't decided|not decided|undecided|not set|not confirmed|can't say|cannot say|unknown|unsure|to be decided|tbd)\b|\b(?:no|not)\s+(?:(?:a|an|the|any)\s+)?(?:(?:firm|fixed|set|agreed|specific|defined)\s+)?(deadline|budget|content|text|photos?|images?|audience)\b|\b(?:don't|do not|doesn't|does not|haven't|hasn't|isn't|is not|aren't|are not|can't|cannot)\s+(?:(?:have|set|decide|decided|confirm|confirmed|know|provide|source|supply|need|require|use)\s+){0,2}(?:(?:any|a|an|the|our|my)\s+)?(?:(?:firm|fixed|set|agreed|specific|defined)\s+)?(deadline|budget|content|text|photos?|images?|audience)\b/i;
+const UNKNOWN_REPLY = /\b(not sure|no idea|no clue|don't know|do not know|doesn't know|does not know|haven't decided|hasn't decided|not decided|undecided|not set|not confirmed|can't say|cannot say|unknown|unsure|to be decided|tbd)\b|\b(?:no|not)\s+(?:(?:a|an|the|any)\s+)?(?:(?:firm|fixed|set|agreed|specific|defined)\s+)?(deadline|budget|content|text|photos?|images?|audience)\b|\b(?:no|not)\s+(?:(?:a|an|the|any)\s+)?(?:target|intended)\s+audience\b|\b(?:don't|do not|doesn't|does not|haven't|hasn't|isn't|is not|aren't|are not|can't|cannot)\s+(?:(?:have|set|decide|decided|confirm|confirmed|know|provide|source|supply|need|require|use)\s+){0,2}(?:(?:any|a|an|the|our|my)\s+)?(?:(?:firm|fixed|set|agreed|specific|defined)\s+)?(deadline|budget|content|text|photos?|images?|audience)\b/i;
 
 /** Suggest which requirement each sentence of a client reply might answer. Heuristic: the user reviews every match. */
 export function matchReply(reply: string, items: Item[]): { matches: Match[]; unmatched: string[] } {
@@ -64,7 +64,9 @@ export function matchReply(reply: string, items: Item[]): { matches: Match[]; un
       const clash = (item.status === 'confirmed' && negated) || (item.status === 'excluded' && !negated);
       if ((item.status === 'confirmed' || item.status === 'excluded') && !clash) continue;
       found = true;
-      const unresolved = UNRESOLVED_SLOTS.has(item.slot) && UNKNOWN_REPLY.test(clause);
+      const unresolved = UNRESOLVED_SLOTS.has(item.slot) && UNKNOWN_REPLY.test(clause)
+        && !(item.slot === 'deadline' && EXACT_DATE.test(clause))
+        && !(item.slot === 'budget' && MONEY.test(clause));
       matches.push({ key: `${i}-${item.id}`, clause, itemId: item.id, hedged: HEDGE.test(clause) || unresolved, negated, clash });
     }
     if (!found && clause.length > 3) unmatched.push(clause);
