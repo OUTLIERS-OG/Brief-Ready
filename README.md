@@ -68,14 +68,15 @@ Use this checklist for each production deployment:
 
    The first API request should return an analysis response. The malformed JSON request should return HTTP 400. Check the response headers in both cases.
 6. Test a valid request without a Gemini key to verify fallback analysis. Test the live Gemini path only with an approved API key and controlled quota.
-7. Before enabling Gemini for public use, configure rate limiting at the hosting, edge, or shared-store layer and set provider quota limits and alerts. The application API has no built-in authentication or rate limiting. A public Gemini-enabled endpoint can consume the configured key's quota. An in-memory per-process counter is not a reliable substitute for a shared or platform-level limit.
-8. Run `npm run check`, `npm run build`, and `npm run standalone` before release. Run `npm run evaluate` only with the evaluation owner’s coordination because it rewrites `evaluation/results.json`.
+7. Confirm the hosting platform supports the route's 30-second maximum duration and accepts the 64 KiB API body limit. The handler allows up to 3 seconds to read a request body; the Gemini request aborts after 25 seconds. Keep platform ingress and function timeouts compatible with these limits, with enough margin for application work. Do not increase one timeout without reviewing the complete route budget.
+8. Before enabling Gemini for public use, configure rate limiting at the hosting, edge, or shared-store layer and set provider quota limits and alerts. The application API has no built-in authentication or rate limiting. A public Gemini-enabled endpoint can consume the configured key's quota. An in-memory per-process counter is not a reliable substitute for a shared or platform-level limit. Do not describe an unrestricted public deployment as protected against abuse.
+9. Run `npm run check`, `npm run build`, and `npm run standalone` before release. Run `npm run evaluate` only with the evaluation owner’s coordination because it rewrites `evaluation/results.json`.
 
 The security headers are a baseline, not a complete deployment security review. This release does not set a Content Security Policy. Reassess CSP separately against Next.js scripts, inline styles, and the standalone bundle before enabling one.
 
 ## API
 
-`POST /api/analyze` accepts `{ "request": "..." }` with 12 to 6,000 trimmed characters and returns `{ data, mode, notice? }`. `mode` is `gemini` or `fallback`. The complete JSON request body is limited to 64 KiB. Malformed JSON and invalid request lengths return HTTP 400; oversized bodies return HTTP 413; unexpected analysis failures return HTTP 500. Error responses use `{ "error": "..." }`. All responses include `Cache-Control: no-store`.
+`POST /api/analyze` accepts `{ "request": "..." }` with 12 to 6,000 trimmed characters and returns `{ data, mode, notice? }`. `mode` is `gemini` or `fallback`. The complete JSON request body is limited to 64 KiB, and the handler stops waiting for the body after 3 seconds. Malformed JSON, invalid payloads, and request-stream failures return HTTP 400; a request body that exceeds the read deadline returns HTTP 408; oversized bodies return HTTP 413; unexpected analysis failures return HTTP 500. Error responses use `{ "error": "..." }`. All responses include `Cache-Control: no-store`.
 
 A Gemini failure normally falls back to local rules and returns a successful `{ data, mode: "fallback", notice? }` response instead. The built-in rules match English keywords and may miss unfamiliar phrasing. Review every point.
 
