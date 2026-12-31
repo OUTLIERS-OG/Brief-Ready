@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { Copy } from 'lucide-react';
 import { applyMatches, chooseReading, matchReply, STATUS_LABEL, type Match, type Workspace } from '@/lib/brief/workspace';
 
@@ -9,8 +9,23 @@ export default function Clarify({ ws, update, copy }: Props) {
   const [found, setFound] = useState<{ matches: Match[]; unmatched: string[] } | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const readings = ws.analysis.interpretationOptions;
+  const readingRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const readingCount = readings.length + 2;
+  const selectedReading = ws.reading ?? -1;
   const open = ws.analysis.questions.filter(q => !ws.items.some(i => i.slot === q.relatedRequirement && (i.status === 'confirmed' || i.status === 'excluded')));
   const itemOf = (id: string) => ws.items.find(i => i.id === id);
+
+  function readingTabIndex(index: number) {
+    return selectedReading === -1 ? (index === 0 ? 0 : -1) : selectedReading === index ? 0 : -1;
+  }
+  function moveReading(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? readingCount - 1 : (index + direction + readingCount) % readingCount;
+    if (!direction && event.key !== 'Home' && event.key !== 'End') return;
+    event.preventDefault();
+    update(chooseReading(ws, next));
+    readingRefs.current[next]?.focus();
+  }
 
   const message = [
     'Hi, before I start I want to check a few things:', '',
@@ -40,10 +55,11 @@ export default function Clarify({ ws, update, copy }: Props) {
       {readings.length > 0 && (
         <section>
           <h3>Two ways to read this request</h3>
-          <p className="hint">Ask the client which one they mean. Nothing is selected for you.</p>
-          <div className="readings" role="radiogroup" aria-label="Reading">
+          <p className="hint" id="reading-help">Ask the client which one they mean. Nothing is selected for you.</p>
+          <div className="reading-picker" role="radiogroup" aria-label="Reading" aria-describedby="reading-help">
+            <div className="readings">
             {readings.map((r, i) => (
-              <button type="button" role="radio" aria-checked={ws.reading === i} key={r.title} className="reading" onClick={() => update(chooseReading(ws, ws.reading === i ? null : i))}>
+              <button type="button" role="radio" aria-checked={ws.reading === i} tabIndex={readingTabIndex(i)} ref={element => { readingRefs.current[i] = element; }} onKeyDown={event => moveReading(event, i)} aria-label={`Reading ${'AB'[i]}: ${r.title}`} key={r.title} className="reading" onClick={() => update(chooseReading(ws, ws.reading === i ? null : i))}>
                 <span className="letter">{'AB'[i]}</span>
                 <strong>{r.title}</strong>
                 <span>{r.description}</span>
@@ -53,9 +69,13 @@ export default function Clarify({ ws, update, copy }: Props) {
                 <ul>{r.stillToDecide.map(x => <li key={x}>{x}</li>)}</ul>
               </button>
             ))}
-          </div>
-          <div className="row other">
-            {['Something else', 'Not sure yet'].map((label, n) => <button type="button" role="radio" aria-checked={ws.reading === n + 2} className="chip" key={label} onClick={() => update(chooseReading(ws, ws.reading === n + 2 ? null : n + 2))}>{'CD'[n]}. {label}</button>)}
+            </div>
+            <div className="row other">
+              {['Something else', 'Not sure yet'].map((label, n) => {
+                const index = n + 2;
+                return <button type="button" role="radio" aria-checked={ws.reading === index} tabIndex={readingTabIndex(index)} ref={element => { readingRefs.current[index] = element; }} onKeyDown={event => moveReading(event, index)} aria-label={`Reading ${'CD'[n]}: ${label}`} className="chip" key={label} onClick={() => update(chooseReading(ws, ws.reading === index ? null : index))}>{'CD'[n]}. {label}</button>;
+              })}
+            </div>
           </div>
           {ws.reading === 2 && <input className="field" value={ws.otherReading} onChange={e => update({ ...ws, otherReading: e.target.value })} placeholder="Describe what the client has in mind" aria-label="Describe the other reading" />}
         </section>

@@ -14,8 +14,8 @@ export default function Review({ ws, update, active, setActive }: Props) {
   return (
     <div className="stack">
       <div className="filters" role="group" aria-label="Filter by status">
-        <button aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All <b>{ws.items.length}</b></button>
-        {ORDER.map(s => <button key={s} className={`f-${s}`} aria-pressed={filter === s} onClick={() => setFilter(s)}>{STATUS_LABEL[s]} <b>{count(s)}</b></button>)}
+        <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All <b>{ws.items.length}</b></button>
+        {ORDER.map(s => <button type="button" key={s} className={`f-${s}`} aria-pressed={filter === s} onClick={() => setFilter(s)}>{STATUS_LABEL[s]} <b>{count(s)}</b></button>)}
       </div>
 
       {ws.analysis.conflicts.map(c => (
@@ -29,7 +29,7 @@ export default function Review({ ws, update, active, setActive }: Props) {
       <ul className="items">
         {shown.flatMap(s => ws.items.filter(i => i.status === s)).map(item => (
           <li key={item.id} className={`item s-${item.status}${active && item.quote === active ? ' lit' : ''}`} onMouseEnter={() => setActive(item.quote)} onMouseLeave={() => setActive(null)} onFocus={() => setActive(item.quote)}>
-            <input className="bare item-label" aria-label="Requirement" value={item.label} onChange={e => patch(item.id, { label: e.target.value })} />
+            <input className="bare item-label" aria-label={`Requirement: ${item.label || 'Untitled requirement'}`} value={item.label} onChange={e => patch(item.id, { label: e.target.value })} />
             <select aria-label={`Status of ${item.label}`} value={item.status} onChange={e => patch(item.id, { status: e.target.value as Status, source: 'Added by you' })}>
               {ORDER.map(o => <option key={o} value={o}>{STATUS_LABEL[o]}</option>)}
             </select>

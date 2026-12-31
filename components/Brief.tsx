@@ -23,7 +23,7 @@ export default function Brief({ ws, update, copy }: Props) {
         <ul className="checks">{ws.checklist.map(c => (
           <li key={c.id}>
             <input type="checkbox" checked={c.done} onChange={() => setCheck(c.id, { done: !c.done })} aria-label={`Done: ${c.text}`} />
-            <input className="bare" value={c.text} onChange={e => setCheck(c.id, { text: e.target.value })} aria-label="Deliverable" />
+            <input className="bare" value={c.text} onChange={e => setCheck(c.id, { text: e.target.value })} aria-label={`Deliverable: ${c.text || 'Untitled deliverable'}`} />
             <button className="icon" aria-label={`Remove ${c.text}`} onClick={() => update({ ...ws, checklist: ws.checklist.filter(x => x.id !== c.id) })}><X size={15} /></button>
           </li>
         ))}</ul>
@@ -42,7 +42,7 @@ export default function Brief({ ws, update, copy }: Props) {
             <button className="btn" onClick={() => window.print()}><Printer size={15} /> Print</button>
           </div>
         </div>
-        <pre className="preview">{text}</pre>
+        <pre className="preview" role="region" aria-label="Generated brief preview">{text}</pre>
       </section>
     </div>
   );
