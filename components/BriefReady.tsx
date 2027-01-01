@@ -21,7 +21,7 @@ import Review from './Review';
 import Clarify from './Clarify';
 import Brief from './Brief';
 
-const TEAM = 'Team VECTRA';
+const TEAM = 'Team Outliers';
 const KEY = 'briefready.v1';
 const EXAMPLES = [
   ['Bakery website', 'Need a modern website for my bakery quickly. People should be able to order.'],

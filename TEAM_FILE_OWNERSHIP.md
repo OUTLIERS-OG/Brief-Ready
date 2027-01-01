@@ -1,4 +1,4 @@
-# GitHub file ownership — Team VECTRA
+# GitHub file ownership — Team Outliers
 
 Use one shared repository. Each person works on their own branch and uploads only the files assigned below. Garima owns final integration into `main`; she should not overwrite teammates' modules.
 
